@@ -537,6 +537,21 @@ sourcing `.env` to run a `psql` query is enough, and it persists for the life of
 the tmux session — a plain `npm ci` silently omits them and the build dies at
 `sh: 1: tsx: not found`. The flag wins regardless of the environment.
 
+**Once a second site shares this box, cap the build.** A `next build` peaks
+around 2 GB on a 4 GB machine, and an uncapped one will take the other site
+down with it. Run it inside a scope with limits, from inside tmux:
+
+```bash
+cd /srv/jnu
+sudo systemd-run --scope --uid=jnu --gid=jnu   -p MemoryHigh=1536M -p MemoryMax=2G -- npm run build
+```
+
+The build then slows, or dies alone, instead of taking the machine with it.
+
+Capping `jnu.service` does NOT do this: builds run from the shell in tmux,
+outside the service's cgroup entirely. Both services also carry
+`OOMScoreAdjust=-500`, so the kernel reaches for a build before either site.
+
 The site is down for a few seconds on restart. On this box the build is the
 slow part, and it competes with serving traffic — so **do not deploy during
 results week**.
