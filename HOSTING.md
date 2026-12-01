@@ -138,11 +138,14 @@ free -h        # Swap should show 4.0Gi
 
 ---
 
-## 4. Node.js 22, PostgreSQL, Caddy, git
+## 4. Node.js 24, PostgreSQL, Caddy, git
 
 ```bash
-# Node 22
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+# Node 24. The server ran 22 at first and was moved to 24 while chasing a
+# sharp failure that turned out to be a CPU problem, not a Node one. 24 is
+# what is installed and what the build is tested against, so pin to it rather
+# than letting a rebuild land on a different major.
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
 sudo apt install -y nodejs git
 
 # PostgreSQL
