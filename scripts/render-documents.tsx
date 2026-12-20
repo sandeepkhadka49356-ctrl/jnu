@@ -22,11 +22,15 @@ import QRCode from 'qrcode'
 import { renderToStaticMarkup } from 'react-dom/server'
 
 import { DegreeCertificate } from '../src/components/documents/DegreeCertificate'
+import { MigrationCertificate } from '../src/components/documents/MigrationCertificate'
+import { ProvisionalCertificate } from '../src/components/documents/ProvisionalCertificate'
 import { StatementOfMarks } from '../src/components/documents/StatementOfMarks'
 import {
   SAMPLE_DEGREE,
   SAMPLE_MARKS,
   SAMPLE_MARKS_FINAL,
+  SAMPLE_MIGRATION,
+  SAMPLE_PROVISIONAL,
 } from '../src/lib/documents/samples'
 import { OVERLAY_CSS, OVERLAY_JS } from './preview-overlay'
 
@@ -80,16 +84,36 @@ async function main() {
   // Each entry pairs a rendered sheet with the client's specimen photograph,
   // so the two can be superimposed. Matching from a photograph by eye does
   // not converge; overlaying them does.
-  const sheets = [
+  const sheets: {
+    sample: string
+    node: React.ReactElement
+    /** Placement for a specimen whose scan is cropped. */
+    fit?: { width: number; left: number; top: number }
+  }[] = [
     { sample: '170.png', node: <StatementOfMarks key="a" doc={SAMPLE_MARKS} qrSvg={await qr(SAMPLE_MARKS.verifyUrl)} /> },
     { sample: '175.png', node: <StatementOfMarks key="b" doc={SAMPLE_MARKS_FINAL} qrSvg={await qr(SAMPLE_MARKS_FINAL.verifyUrl)} /> },
     { sample: '176.png', node: <DegreeCertificate key="c" doc={SAMPLE_DEGREE} /> },
+    { sample: '177.png', node: <MigrationCertificate key="d" doc={SAMPLE_MIGRATION} /> },
+    {
+      sample: '178.png',
+      node: <ProvisionalCertificate key="e" doc={SAMPLE_PROVISIONAL} />,
+      // Cropped on every side. Recovered by matching its content width to the
+      // migration's 184.4mm between the same margins; the headers then agree
+      // to within a millimetre, which is what says the scale is right.
+      fit: { width: 185.7, left: 8.5, top: 14.9 },
+    },
   ]
 
   const body = sheets
     .map(
-      ({ sample, node }) =>
-        `<div class="pair"><img class="specimen" src="samples/${sample}" alt="">${renderToStaticMarkup(node)}</div>`,
+      ({ sample, node, fit }) => {
+        // A cropped specimen has to be placed, not just stretched to the
+        // sheet width - see the note on ProvisionalCertificate.
+        const style = fit
+          ? ` style="width:${fit.width}mm;left:${fit.left}mm;top:${fit.top}mm"`
+          : ''
+        return `<div class="pair"><img class="specimen" src="samples/${sample}" alt=""${style}>${renderToStaticMarkup(node)}</div>`
+      },
     )
     .join('\n')
 

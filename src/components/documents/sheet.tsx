@@ -251,8 +251,24 @@ export function VerticalBarcode({
   )
 }
 
+/** A page size in millimetres. */
+export type PageSize = { width: number; height: number }
+
 /**
- * The A4 canvas every document sits on.
+ * The canvas every document sits on. A4 unless a size is given.
+ *
+ * Why the size is a parameter at all: the migration and provisional specimens
+ * photograph at a 0.82 width-to-height ratio against A4's 0.707, which looks
+ * at first like a smaller sheet. It is not. In the provisional scan the
+ * content runs to x=0 AND to the right-hand edge, which cannot happen on a
+ * printed page with margins — that image is cropped on every side, so its
+ * ratio says nothing about the paper. The migration scan keeps its side
+ * margins and is consistent with A4 width.
+ *
+ * So both are built at A4, and every position is measured from the top-left
+ * of the printed area, which is the part a crop cannot move. If the office
+ * measures a physical copy and it turns out shorter, only `height` changes —
+ * nothing on any of these sheets is positioned from the bottom edge.
  *
  * `kind` becomes a data attribute so the print rules in globals.css can pick
  * the right named page without each template repeating them.
@@ -261,10 +277,13 @@ export function DocumentSheet({
   kind,
   background = '#ffffff',
   className = '',
+  size = A4,
   children,
 }: {
   kind: 'marks' | 'degree' | 'migration' | 'provisional'
   background?: string
+  /** Page size in millimetres. Defaults to A4; see the note above. */
+  size?: PageSize
   /**
    * Font-variable classes for the sheet. Supplied by the caller rather than
    * imported here, because next/font/local only runs inside a Next build —
@@ -280,14 +299,101 @@ export function DocumentSheet({
       data-doc={kind}
       style={{
         position: 'relative',
-        width: mm(A4.width),
-        height: mm(A4.height),
+        width: mm(size.width),
+        height: mm(size.height),
         background,
         overflow: 'hidden',
         color: '#111',
       }}
     >
       {children}
+    </div>
+  )
+}
+
+/**
+ * A label, a dotted leader, a value, and more dots to the right margin.
+ *
+ * Both the migration and provisional certificates are forms of this shape.
+ * The leader is a dotted bottom border rather than a run of typed periods,
+ * so a long name pushes the trailing dots along instead of overrunning them —
+ * which is what the typed originals did badly and what the registrar notices.
+ */
+export function DottedField({
+  x,
+  y,
+  w,
+  label,
+  /** Width of the dotted run between the label and the value, in millimetres. */
+  lead,
+  value,
+  size,
+  labelColor,
+  valueColor,
+  font = 'serif',
+  labelWeight = 400,
+  valueWeight = 700,
+  labelItalic = false,
+  valueFont,
+}: {
+  x: number
+  y: number
+  w: number
+  label: string
+  lead: number
+  value: React.ReactNode
+  size: number
+  labelColor: string
+  valueColor: string
+  font?: 'sans' | 'serif'
+  labelWeight?: 400 | 700
+  valueWeight?: 400 | 700
+  /** The provisional certificate sets its labels in serif italic. */
+  labelItalic?: boolean
+  /** Defaults to the label's font; the provisional sets values in sans. */
+  valueFont?: 'sans' | 'serif'
+}) {
+  const dots = {
+    borderBottom: `0.35mm dotted ${labelColor}`,
+    alignSelf: 'flex-end' as const,
+    marginBottom: '0.7mm',
+  }
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(x),
+        top: mm(y),
+        width: mm(w),
+        display: 'flex',
+        alignItems: 'baseline',
+        fontFamily: font === 'sans' ? 'var(--doc-sans)' : 'var(--doc-serif)',
+        fontSize: `${size}pt`,
+        lineHeight: 1.15,
+        color: labelColor,
+        fontWeight: labelWeight,
+        fontStyle: labelItalic ? 'italic' : undefined,
+        whiteSpace: 'pre',
+      }}
+    >
+      <span>{label}</span>
+      <span style={{ ...dots, flex: '0 0 auto', width: mm(lead) }} />
+      <span
+        style={{
+          color: valueColor,
+          fontWeight: valueWeight,
+          fontStyle: 'normal',
+          fontFamily:
+            valueFont === undefined
+              ? undefined
+              : valueFont === 'sans'
+                ? 'var(--doc-sans)'
+                : 'var(--doc-serif)',
+        }}
+      >
+        {value}
+      </span>
+      <span style={{ ...dots, flex: '1 1 auto' }} />
     </div>
   )
 }
