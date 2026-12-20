@@ -272,6 +272,99 @@ To restyle the preview, edit **`src/components/admin/CertificateTemplate.tsx`**
 
 ---
 
+## Printed documents
+
+**Admin → Issue documents** finds a student and prints any of the four
+documents the examination office issues, matched to the specimens the client
+supplied:
+
+| Document | Record it prints from | Issued here? |
+| --- | --- | --- |
+| Statement of Marks | a published `Result` | no — the result is the record |
+| Degree | a `Certificate` register entry | no — issued on **Degrees** |
+| Migration certificate | an `IssuedDocument` row | yes |
+| Provisional certificate | an `IssuedDocument` row | yes |
+
+Migration and provisional certificates have no record anywhere else, so
+issuing one **writes the register row before anything printable is
+rendered** — the same rule the degree register follows. Identity always comes
+from the student register: the caller says *who* and *which*, never *what it
+says*. A second valid document of the same kind is refused until the first is
+cancelled, and cancelling never deletes the row, because a document that has
+left the building exists whatever the register says.
+
+Previewing is not audited; it re-renders on every keystroke and a log full of
+previews is one nobody reads. **Printing is**, and is recorded before the
+dialog opens. Reprints are counted rather than refused — paper jams are a
+daily fact, and a system that blocks the second attempt gets worked around.
+
+### Why these print in full, unlike the degree stationery
+
+The section above describes printing onto pre-printed blanks, with a SPECIMEN
+watermark on anything else. That reasoning was correct for the information
+available at the time, and the specimens the client later supplied changed it:
+**the university has always printed these documents whole, on plain paper.**
+Every element on the originals is printed — the tiled name watermark, the
+seal, the crest, the QR code, the edge barcode and the Controller's scanned
+signature. There is no blank to overprint. Their own tiled watermark is the
+anti-copy device, so no SPECIMEN overlay is added.
+
+What still carries the weight is the register and the QR code: a sheet edited
+in the browser before printing will not match what `/verify/marksheet/`
+returns. Degrees continue to be signed by hand — the two signature slots on
+**Admin → Examinations** are optional, and empty is the safer state.
+
+### Matching the specimens
+
+Positions are not estimated. Two local tools do the work:
+
+```bash
+npx tsx --tsconfig tsconfig.scripts.json scripts/measure-specimen.ts <png>
+# rule lines, column boundaries and the QR bounding box, in millimetres
+
+npx tsx --tsconfig tsconfig.scripts.json scripts/render-documents.tsx
+node scripts/serve-preview.cjs       # /__preview/documents.html
+# superimposes each specimen on the rendered sheet; [d] toggles a difference
+# blend, which turns a one-millimetre offset into a visible ghost
+```
+
+The marks table and the QR land within 0.1mm of the original.
+
+```bash
+npx tsx --tsconfig tsconfig.scripts.json scripts/check-documents.ts
+# builds all four from real rows and flags any field that would print blank
+
+npx tsx --tsconfig tsconfig.scripts.json scripts/render-live.tsx
+# renders real records, to catch text overflowing a fixed-position layout
+```
+
+Both clean up any register rows they create.
+
+### Fonts
+
+The originals were set in Arial, Times New Roman, Nirmala UI and Monotype
+Corsiva, none of which may be redistributed with a web application. Each is
+paired with a metrically compatible open substitute in
+`src/components/documents/fonts.ts`, with the original still named first in
+the stack — the office prints from Windows, where the genuine font is
+installed, and every other machine paginates identically.
+
+### Outstanding
+
+- **The crest is an 88px web icon.** It prints visibly soft. Needs the
+  original logo file (AI / EPS / CDR / PDF, or PNG ≥ 1000px, transparent).
+  One file to swap: `public/images/brand/jnu-crest.png`.
+- **Migration and provisional paper size.** Both specimens photograph at a
+  0.82 ratio against A4's 0.707, but the provisional scan has content at both
+  page edges, which no printed page does — those images are cropped, so the
+  ratio says nothing. Both are built at A4 and every position is measured from
+  the top-left, which a crop cannot move. If a physical copy measures shorter,
+  only `size.height` on `DocumentSheet` changes.
+- The provisional's vertical origin is reconstructed, not measured. Worth one
+  check against paper before a production run.
+
+---
+
 ## SEO
 
 Against the measured defects of the site this replaces:
@@ -348,6 +441,15 @@ npm run db:migrate  # create and apply a migration after a schema change
 npm run db:seed     # site content only; fills empty tables (idempotent)
 npm run db:seed:demo # demo students/results (refuses in production; delete afterwards)
 npm run db:studio   # visual database browser
+
+# printed documents — see "Printed documents" above. All local tooling;
+# the check and live-render scripts clean up any rows they create.
+npx tsx scripts/test-documents.ts                                   # Code 128 round-trip
+npx tsx --tsconfig tsconfig.scripts.json scripts/measure-specimen.ts <png>
+npx tsx --tsconfig tsconfig.scripts.json scripts/render-documents.tsx  # vs specimens
+npx tsx --tsconfig tsconfig.scripts.json scripts/render-live.tsx       # vs real records
+npx tsx --tsconfig tsconfig.scripts.json scripts/check-documents.ts    # builders vs the DB
+node scripts/serve-preview.cjs                                      # serves both previews
 ```
 
 Stop any running server before `npm run build`, or it fails with `EPERM` on
