@@ -1,0 +1,7 @@
+{
+  "//": "For tsx-run scripts only. Next compiles the app with jsx:preserve and injects the JSX runtime itself; a plain tsx run has no such step, so scripts/render-documents.tsx needs the automatic runtime named explicitly.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx"
+  }
+}

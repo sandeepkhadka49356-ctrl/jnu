@@ -480,3 +480,62 @@
   size: A4 landscape;
   margin: 0;
 }
+
+/* ------------------------------------------ official printed documents --
+ * The four documents the examination office issues: statement of marks,
+ * degree, migration and provisional certificate. Drawn at true A4 in
+ * millimetres by src/components/documents/.
+ */
+.jnu-doc {
+  font-family: var(--doc-sans), Arial, Helvetica, sans-serif;
+  /* The samples are pure black on white; nothing here inherits site colour. */
+  color: #111;
+  background: #fff;
+}
+
+/* Screen only — on paper the sheet IS the page, so it carries no shadow. */
+@media screen {
+  .jnu-doc {
+    box-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
+    margin: 0 auto;
+  }
+}
+
+@page jnudoc {
+  size: A4 portrait;
+  margin: 6mm;
+}
+
+@media print {
+  .jnu-doc {
+    page: jnudoc;
+    /*
+     * Designed at 210 x 297 mm and scaled into the printable area inside the
+     * 6mm margin (198/210 = 0.943), rather than resized. Resizing reflows the
+     * absolute layout; `zoom` shrinks the layout box too, so the page sees a
+     * sheet that fits and prints on exactly one side. Same reasoning as
+     * .ms-sheet above.
+     */
+    zoom: 0.94;
+    margin: 0 !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    break-after: page;
+  }
+  .jnu-doc:last-child {
+    break-after: auto;
+  }
+  /*
+   * The watermark, the seal and the coloured bands on the degree are part of
+   * the document, not decoration — without this browsers drop them and the
+   * sheet prints as plain text on white.
+   */
+  body.doc-printing * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Only the sheets reach the paper: no admin chrome, no preview controls. */
+  body.doc-printing .doc-chrome {
+    display: none !important;
+  }
+}

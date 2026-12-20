@@ -1,0 +1,388 @@
+'use client'
+
+import type { StatementOfMarksDoc } from '@/lib/documents/types'
+import { A4, At, DocumentSheet, QrBlock, TiledWatermark, VerticalBarcode, mm } from './sheet'
+
+/**
+ * Statement of Marks, A4 portrait.
+ *
+ * Positions are measured from the samples the client supplied, which scan at
+ * 5.357 px/mm, and are kept here as named millimetre constants so a future
+ * adjustment is a number in one table rather than a hunt through JSX.
+ *
+ * Nothing on this sheet is calculated. Totals, the remark and the grand total
+ * arrive from the record already worked out — see lib/documents/types.ts.
+ */
+
+const NAVY = '#15216b'
+const RULE = '#111'
+
+/** Column boundaries of the marks table, in millimetres from the left edge. */
+const COL = {
+  left: 11.1,
+  /** Divider that creates the narrow Max/Min label cell, header rows only. */
+  label: 104,
+  theory: 121.8,
+  practical: 140.2,
+  totalMax: 158.9,
+  totalMo: 177.5,
+  right: 195.7,
+} as const
+
+const ROW = {
+  tableTop: 79.1,
+  headA: 83.2,
+  headB: 87.3,
+  headC: 90.7,
+  /** First data row baseline block. */
+  dataTop: 90.7,
+  dataHeight: 6.1,
+  totalTop: 134.1,
+  remarkTop: 138.1,
+  tableBottom: 142.6,
+} as const
+
+const centreOf = (a: number, b: number) => (a + b) / 2
+
+function Rule({ x1, x2, y }: { x1: number; x2: number; y: number }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(x1),
+        top: mm(y),
+        width: mm(x2 - x1),
+        height: '0.25mm',
+        background: RULE,
+      }}
+    />
+  )
+}
+
+function VRule({ x, y1, y2 }: { x: number; y1: number; y2: number }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(x),
+        top: mm(y1),
+        width: '0.25mm',
+        height: mm(y2 - y1),
+        background: RULE,
+      }}
+    />
+  )
+}
+
+/** A value centred inside one of the numeric columns. */
+function Cell({ from, to, y, children, weight }: {
+  from: number
+  to: number
+  y: number
+  children: React.ReactNode
+  weight?: 400 | 700
+}) {
+  return (
+    <At x={from} y={y} w={to - from} align="center" size={8.5} weight={weight}>
+      {children}
+    </At>
+  )
+}
+
+export function StatementOfMarks({
+  doc,
+  className,
+  qrSvg = null,
+}: {
+  doc: StatementOfMarksDoc
+  className?: string
+  /** Pre-rendered QR, when the caller already has one. */
+  qrSvg?: string | null
+}) {
+  const { summary } = doc
+  // The running-totals strip pushes the footnotes down the page.
+  const summaryTop = ROW.tableBottom + 3.5
+  const summaryHeight = 13
+  const notesTop = summary ? summaryTop + summaryHeight + 6.6 : ROW.tableBottom + 6.6
+
+  return (
+    <DocumentSheet kind="marks" className={className}>
+      <TiledWatermark text="Jodhpur National University" />
+
+      {/* Embossed seal. Sits above the watermark and below the data, as on
+          the samples, where the table reads straight through it. */}
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute',
+          left: mm(71.5),
+          top: mm(131.5),
+          width: mm(73),
+          height: mm(73),
+          opacity: 0.33,
+          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundSize: 'contain',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+
+      {/* ---------------------------------------------------------- header */}
+      <At x={139.1} y={7.3} w={55.7} align="right" size={9.8} weight={700}>
+        {`S.NO. ${doc.serialNo}`}
+      </At>
+
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute',
+          left: mm(10.6),
+          top: mm(15.5),
+          width: mm(12.5),
+          height: mm(12.5),
+          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundSize: 'contain',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+
+      <At x={10.4} y={15} w={184.6} align="center" size={29.9} weight={700} font="deva" color={NAVY}>
+        जोधपुर राष्ट्रीय विश्वविद्यालय
+      </At>
+      <At x={10.4} y={25.5} w={184.6} align="center" size={23.9} weight={700} font="serif" color={NAVY}>
+        Jodhpur National University
+      </At>
+      <At x={10.4} y={34.8} w={184.6} align="center" size={14.8} font="serif" color={NAVY}>
+        Jodhpur
+      </At>
+
+      <At x={11.15} y={47.5} w={184.6} align="center" size={9.7}>
+        Statements Of Marks
+      </At>
+      <At x={8.7} y={52.8} w={184.6} align="center" size={10.1}>
+        {doc.programme}
+      </At>
+      <At x={10.4} y={57.4} w={184.6} align="center" size={9.9}>
+        {doc.examLabel}
+      </At>
+
+      {/* ------------------------------------------------- candidate block */}
+      {([
+        ["Candidate's Name", doc.candidateName, 'Roll No', doc.rollNo],
+        ["Father's Name", doc.fatherName, 'Enrollment No', doc.enrollmentNo],
+        ["Mother's Name", doc.motherName, 'Attempt', doc.attempt],
+      ] as const).map(([leftLabel, leftValue, rightLabel, rightValue], i) => {
+        const y = 64.9 + i * 5.0
+        return (
+          <div key={leftLabel}>
+            <At x={12} y={y} size={8}>{leftLabel}</At>
+            <At x={43} y={y} size={8}>{leftValue}</At>
+            <At x={136} y={y} size={8}>{rightLabel}</At>
+            <At x={166.2} y={y} size={8}>{rightValue}</At>
+          </div>
+        )
+      })}
+
+      {/* ------------------------------------------------------ marks table */}
+      <Rule x1={COL.left} x2={COL.right} y={ROW.tableTop} />
+      <Rule x1={COL.left} x2={COL.right} y={ROW.headA} />
+      <Rule x1={COL.label} x2={COL.right} y={ROW.headB} />
+      <Rule x1={COL.left} x2={COL.right} y={ROW.headC} />
+      <Rule x1={COL.left} x2={COL.right} y={ROW.totalTop} />
+      <Rule x1={COL.left} x2={COL.right} y={ROW.remarkTop} />
+      <Rule x1={COL.left} x2={COL.right} y={ROW.tableBottom} />
+
+      <VRule x={COL.left} y1={ROW.tableTop} y2={ROW.tableBottom} />
+      <VRule x={COL.label} y1={ROW.headA} y2={ROW.headC} />
+      <VRule x={COL.theory} y1={ROW.tableTop} y2={ROW.tableBottom} />
+      <VRule x={COL.practical} y1={ROW.tableTop} y2={ROW.tableBottom} />
+      <VRule x={COL.totalMax} y1={ROW.tableTop} y2={ROW.tableBottom} />
+      <VRule x={COL.totalMo} y1={ROW.headA} y2={ROW.tableBottom} />
+      <VRule x={COL.right} y1={ROW.tableTop} y2={ROW.tableBottom} />
+
+      <At x={COL.left} y={ROW.tableTop + 1.1} w={COL.label - COL.left} align="center" size={8.5}>
+        Paper Name
+      </At>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.tableTop + 1.1}>THEORY</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.tableTop + 1.1}>PRACTICAL</Cell>
+      <Cell from={COL.totalMax} to={COL.right} y={ROW.tableTop + 1.1}>TOTAL</Cell>
+
+      <At x={COL.label + 1.5} y={ROW.headA + 0.5} size={7}>Max</At>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.headA + 0.5}>{doc.theoryMax}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.headA + 0.5}>{doc.practicalMax}</Cell>
+      <Cell from={COL.totalMax} to={COL.totalMo} y={ROW.headA + 0.5}>Max</Cell>
+      <Cell from={COL.totalMo} to={COL.right} y={ROW.headA + 0.5}>MO</Cell>
+
+      <At x={COL.label + 1.5} y={ROW.headB + 0.4} size={7}>Min</At>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.headB + 0.4}>{doc.theoryMin}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.headB + 0.4}>{doc.practicalMin}</Cell>
+
+      {doc.papers.map((paper, i) => {
+        const y = ROW.dataTop + 1.8 + i * ROW.dataHeight
+        return (
+          <div key={`${paper.code}-${i}`}>
+            <At x={14.6} y={y} size={8.5}>{paper.code}</At>
+            <At x={28.4} y={y} size={8.5}>{paper.name}</At>
+            <Cell from={COL.theory} to={COL.practical} y={y}>
+              {paper.theory === null ? 'N/A' : paper.theory}
+            </Cell>
+            <Cell from={COL.practical} to={COL.totalMax} y={y}>
+              {paper.practical === null ? 'N/A' : paper.practical}
+            </Cell>
+            <Cell from={COL.totalMax} to={COL.totalMo} y={y}>{paper.totalMax}</Cell>
+            <Cell from={COL.totalMo} to={COL.right} y={y}>{paper.totalObtained}</Cell>
+          </div>
+        )
+      })}
+
+      <At x={13} y={ROW.totalTop + 1.3} size={8.5}>Total</At>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.totalTop + 1.3}>{doc.totals.theory}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.totalTop + 1.3}>{doc.totals.practical}</Cell>
+      <Cell from={COL.totalMax} to={COL.totalMo} y={ROW.totalTop + 1.3}>{doc.totals.max}</Cell>
+      <Cell from={COL.totalMo} to={COL.right} y={ROW.totalTop + 1.3}>{doc.totals.obtained}</Cell>
+
+      <At x={13} y={ROW.remarkTop + 1.2} size={8.5}>Remark</At>
+      <At x={95} y={ROW.remarkTop + 1.2} size={8.5}>{doc.remark}</At>
+
+      {/* ------------------------------------- running totals, final sheet */}
+      {summary ? <SummaryStrip summary={summary} top={summaryTop} height={summaryHeight} /> : null}
+
+      {/* ------------------------------------------------------- footnotes */}
+      <Notes top={notesTop} />
+
+      {/* ---------------------------------------------------------- footer */}
+      <QrBlock value={doc.verifyUrl} x={128.1} y={206.8} size={16.5} initialSvg={qrSvg} />
+      <VerticalBarcode
+        value={doc.verifyUrl ? doc.serialNo : null}
+        x={203.9}
+        y={114}
+        length={61.5}
+        thickness={5.2}
+      />
+
+      {doc.signatureUrl ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={doc.signatureUrl}
+          alt=""
+          style={{
+            position: 'absolute',
+            left: mm(167),
+            top: mm(211.3),
+            width: mm(26.6),
+            height: mm(10.7),
+            objectFit: 'contain',
+          }}
+        />
+      ) : null}
+      <At x={140} y={226.3} w={55.7} align="right" size={9}>Controller of Examination</At>
+
+      <At x={11.7} y={226.3} size={8.5}>{`Issued on: ${doc.issuedOn}`}</At>
+      <At x={11.7} y={231.3} size={8.5}>{doc.place}</At>
+    </DocumentSheet>
+  )
+}
+
+/** The per-semester strip printed under the table on the final statement. */
+function SummaryStrip({
+  summary,
+  top,
+  height,
+}: {
+  summary: NonNullable<StatementOfMarksDoc['summary']>
+  top: number
+  height: number
+}) {
+  const labelWidth = 26.3
+  const grandWidth = 27
+  const resultWidth = 26.3
+  const spanWidth = COL.right - COL.left - labelWidth - grandWidth - resultWidth
+  const colWidth = spanWidth / Math.max(summary.columns.length, 1)
+
+  // Left edge of every vertical division, so rules and cells agree.
+  const edges = [COL.left, COL.left + labelWidth]
+  summary.columns.forEach((_, i) => edges.push(COL.left + labelWidth + (i + 1) * colWidth))
+  edges.push(edges[edges.length - 1] + grandWidth, COL.right)
+
+  const mid = top + height / 2
+  return (
+    <>
+      <Rule x1={COL.left} x2={COL.right} y={top} />
+      <Rule x1={COL.left} x2={COL.right} y={mid} />
+      <Rule x1={COL.left} x2={COL.right} y={top + height} />
+      {edges.map((x) => <VRule key={x} x={x} y1={top} y2={top + height} />)}
+
+      <At x={COL.left + 1} y={top + 1} size={7.5} lineHeight={1.25}>{'YEAR\nAPPEARED'}</At>
+      <At x={COL.left + 1} y={mid + 1.6} size={7.5} lineHeight={1.25}>{'MARKS\nOBTAINED'}</At>
+
+      {summary.columns.map((col, i) => (
+        <div key={col.label}>
+          <Cell from={edges[i + 1]} to={edges[i + 2]} y={top + 2.2}>{col.label}</Cell>
+          <Cell from={edges[i + 1]} to={edges[i + 2]} y={mid + 2.2}>{`${col.obtained}/${col.max}`}</Cell>
+        </div>
+      ))}
+
+      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={top + 2.2}>GRAND TOTAL</Cell>
+      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={mid + 2.2}>
+        {`${summary.grandTotal.obtained}/${summary.grandTotal.max}`}
+      </Cell>
+      <Cell from={edges[edges.length - 1]} to={COL.right} y={top + 2.2}>RESULT</Cell>
+      <Cell from={edges[edges.length - 1]} to={COL.right} y={mid + 2.2}>{summary.result}</Cell>
+    </>
+  )
+}
+
+/**
+ * The seven footnotes. Fixed text, identical on every sample from 2016 to
+ * 2022, so they live here rather than in the database — they are part of the
+ * form, not part of the record.
+ */
+const NOTES = [
+  'Marks written with in against a paper denote failure in that paper, marks with underline denote failure in that part of paper.',
+  'Application for scrutiny of marks and /or re-evaluation of answer books as permissible under the rules should be made to the Registrar on the prescribed form along with requisite fee within 15 days from the date of issue of the marks sheet.',
+  'Answer books are not subjected to any inspection or production before any external or internal agency except at the instance of the chancellor',
+  'If any error in the result or the marks sheet is detected after declaration of the result or the issue of the marks sheet , the university reserves the right to correct the same.',
+  'All court cases are subject to the jurisdiction of the University Headquarters only i.e.  Jodhpur',
+  'For detailed instructions candidates are advised to see Rules, Regulations and Ordinance of the University.',
+  'AB Absent | Max Maximum Marks | Min Minimum Marks | MO Marks Obtained | TH Theory | PR Practical | N/A Not Applicable',
+]
+
+/**
+ * The footnote block.
+ *
+ * One flowing column with a hanging indent, not seven absolutely positioned
+ * notes. The first attempt guessed how many lines each note would take from
+ * its character count and advanced by that much; note 3 wrapped to two lines
+ * while the guess said one, and note 4 printed on top of it. Letting the text
+ * wrap and fixing the line height instead makes the block the same depth as
+ * the specimen (ten lines, 4.1mm apart) without anyone having to predict
+ * where a line breaks.
+ */
+function Notes({ top }: { top: number }) {
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(10.9),
+        top: mm(top),
+        width: mm(161),
+        fontFamily: 'var(--doc-sans)',
+        /* 7.75pt, not 8: at 8 the glossary note 7 spills one word onto a
+           second line and the block runs eleven lines deep instead of the
+           specimen's ten. */
+        fontSize: '7.75pt',
+        color: '#111',
+      }}
+    >
+      {NOTES.map((note, i) => (
+        <div key={i} style={{ position: 'relative', paddingLeft: mm(3.9), lineHeight: '4.1mm' }}>
+          <span style={{ position: 'absolute', left: 0, width: mm(3.3), textAlign: 'right' }}>
+            {i + 1}.
+          </span>
+          {note}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export { A4 }

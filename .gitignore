@@ -27,3 +27,6 @@ Thumbs.db
 # the DPDP Act. These must never reach the repository.
 jnu-dump-*.json
 jnu-neon-dump-*.json
+
+# Local visual preview of the printed documents (scripts/render-documents.tsx)
+public/__preview/
