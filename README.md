@@ -351,9 +351,13 @@ installed, and every other machine paginates identically.
 
 ### Outstanding
 
-- **The crest is an 88px web icon.** It prints visibly soft. Needs the
-  original logo file (AI / EPS / CDR / PDF, or PNG ≥ 1000px, transparent).
-  One file to swap: `public/images/brand/jnu-crest.png`.
+- **The crest is a 768px raster**, rebuilt from a 1002×965 image the client
+  supplied on 20 Dec 2026. Good for 750 dpi at the 26mm it prints at, so it is
+  no longer the limiting factor — but it is still a raster trimmed out of a
+  screenshot, not artwork. A vector original (AI / EPS / CDR / PDF) would be
+  better and is still worth asking for. Derived from the same source and
+  regenerated together: `icon.png`, `apple-icon.png`, and the crest inside
+  `jnu-logo-lockup.png` / `@2x`.
 - **Migration and provisional paper size.** Both specimens photograph at a
   0.82 ratio against A4's 0.707, but the provisional scan has content at both
   page edges, which no printed page does — those images are cropped, so the
