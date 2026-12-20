@@ -21,8 +21,10 @@ import React from 'react'
 import QRCode from 'qrcode'
 import { renderToStaticMarkup } from 'react-dom/server'
 
+import { DegreeCertificate } from '../src/components/documents/DegreeCertificate'
 import { StatementOfMarks } from '../src/components/documents/StatementOfMarks'
 import {
+  SAMPLE_DEGREE,
   SAMPLE_MARKS,
   SAMPLE_MARKS_FINAL,
 } from '../src/lib/documents/samples'
@@ -81,6 +83,7 @@ async function main() {
   const sheets = [
     { sample: '170.png', node: <StatementOfMarks key="a" doc={SAMPLE_MARKS} qrSvg={await qr(SAMPLE_MARKS.verifyUrl)} /> },
     { sample: '175.png', node: <StatementOfMarks key="b" doc={SAMPLE_MARKS_FINAL} qrSvg={await qr(SAMPLE_MARKS_FINAL.verifyUrl)} /> },
+    { sample: '176.png', node: <DegreeCertificate key="c" doc={SAMPLE_DEGREE} /> },
   ]
 
   const body = sheets
