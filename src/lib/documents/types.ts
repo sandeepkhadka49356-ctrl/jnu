@@ -41,11 +41,18 @@ export type StatementOfMarksDoc = {
   rollNo: string
   enrollmentNo: string
   attempt: string
-  /** Column headings for maximum and minimum marks, per the sample. */
-  theoryMax: number
-  theoryMin: number
-  practicalMax: number
-  practicalMin: number
+  /**
+   * Column headings for maximum and pass marks.
+   *
+   * Null prints an empty heading. A marks scheme belongs to an examination,
+   * not to a candidate, and has never been recorded for older sessions — a
+   * pass mark of "0" on a statement of marks is a false statement, where a
+   * blank is merely silent.
+   */
+  theoryMax: number | null
+  theoryMin: number | null
+  practicalMax: number | null
+  practicalMin: number | null
   papers: PaperRow[]
   totals: { theory: number; practical: number; max: number; obtained: number }
   /** "First Division", "Second Division", "Pass", … */

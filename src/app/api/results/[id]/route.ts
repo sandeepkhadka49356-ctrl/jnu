@@ -43,6 +43,13 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
 
 const STATUSES = ['PASS', 'FAIL', 'ATKT', 'WITHHELD']
 
+/** See the note on the identical helper in ../route.ts. */
+function scheme(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null
+}
+
 /**
  * PUT /api/results/:id — edit a result.
  *
@@ -87,6 +94,14 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
         marksMax,
         sgpa: Number(input.sgpa ?? existing.sgpa) || 0,
         status,
+        attempt: scheme(input.attempt) ?? existing.attempt,
+        // These four are nullable and null is meaningful: 'attempt' in input
+        // distinguishes "cleared the field" from "did not send it", so a form
+        // that omits them leaves the scheme alone.
+        ...('theoryMax' in input ? { theoryMax: scheme(input.theoryMax) } : {}),
+        ...('theoryMin' in input ? { theoryMin: scheme(input.theoryMin) } : {}),
+        ...('practicalMax' in input ? { practicalMax: scheme(input.practicalMax) } : {}),
+        ...('practicalMin' in input ? { practicalMin: scheme(input.practicalMin) } : {}),
         // Any serial issued earlier is dropped: the figures behind it have
         // changed, so it must not keep verifying. Publishing issues a new one.
         verifyToken: null,

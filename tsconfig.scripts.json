@@ -1,7 +1,11 @@
 {
-  "//": "For tsx-run scripts only. Next compiles the app with jsx:preserve and injects the JSX runtime itself; a plain tsx run has no such step, so scripts/render-documents.tsx needs the automatic runtime named explicitly.",
+  "//": "For tsx-run scripts only. Next compiles the app with jsx:preserve and injects the JSX runtime itself; a plain tsx run has no such step, so the scripts need the automatic runtime named explicitly. The `server-only` mapping lets a script call server code directly — see scripts/stubs/server-only.ts.",
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "server-only": ["./scripts/stubs/server-only.ts"]
+    }
   }
 }

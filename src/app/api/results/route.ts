@@ -30,9 +30,31 @@ type NewResult = {
   sgpa?: number
   status?: string
   subjects?: unknown[]
+  /** Printed on the statement of marks. Defaults to 1. */
+  attempt?: number | string
+  /** Column headings for the printed marks table; null leaves them blank. */
+  theoryMax?: number | string | null
+  theoryMin?: number | string | null
+  practicalMax?: number | string | null
+  practicalMin?: number | string | null
 }
 
 const STATUSES = ['PASS', 'FAIL', 'ATKT', 'WITHHELD']
+
+/**
+ * A marks-scheme number: a non-negative whole number, or null for "not
+ * recorded".
+ *
+ * Null is a real answer here, not a missing one. The maximum and pass marks
+ * belong to an examination scheme the exam cell has never recorded for older
+ * sessions, and the printed sheet leaves the column blank rather than
+ * inventing a pass mark. Coercing a blank field to 0 would print "Min 0".
+ */
+function scheme(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null
+  const n = Number(v)
+  return Number.isInteger(n) && n >= 0 && n <= 1000 ? n : null
+}
 
 /**
  * POST /api/results — staff only. Creates one result, or many when `rows` is
@@ -79,6 +101,11 @@ export async function POST(req: Request) {
         marksMax: Number(r.marksMax) || 0,
         sgpa: Number(r.sgpa) || 0,
         status,
+        attempt: scheme(r.attempt) ?? 1,
+        theoryMax: scheme(r.theoryMax),
+        theoryMin: scheme(r.theoryMin),
+        practicalMax: scheme(r.practicalMax),
+        practicalMin: scheme(r.practicalMin),
         published: false,
       })
     }

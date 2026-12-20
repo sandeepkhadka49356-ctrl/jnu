@@ -12,11 +12,11 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   // Pooled connection, for queries. On a serverless host every function
   // instance opens its own connections, and Postgres' direct connection
   // limit is reached long before the traffic justifies it.
-  url      = env("DATABASE_URL")
+  url       = env("DATABASE_URL")
   // Direct connection, for migrations only. `prisma migrate` takes advisory
   // locks, which a transaction pooler does not carry through — against the
   // pooled URL it can hang instead of failing.
@@ -45,12 +45,31 @@ model Staff {
 
 /// One examination result for a student, in one semester, in one session.
 model Result {
-  id            String    @id @default(cuid())
-  rollNo        String
-  studentName   String
-  programme     String
-  semester      String
-  examSession   String
+  id          String @id @default(cuid())
+  rollNo      String
+  studentName String
+  programme   String
+  semester    String
+  examSession String
+
+  /// Which attempt this result records. Printed on the statement of marks as
+  /// "Attempt", a column the specimens have always carried. 1 unless the
+  /// exam cell says otherwise, which is what it is for almost every row.
+  attempt Int @default(1)
+
+  /// Column headings for the printed marks table: the maximum and pass marks
+  /// for theory and for practical papers.
+  ///
+  /// Nullable because they belong to an examination scheme, not to a
+  /// candidate, and the exam cell has not recorded them for older sessions.
+  /// When null the statement falls back to the maxima already implied by the
+  /// subject rows and prints no minimum, rather than inventing a pass mark —
+  /// a wrong pass mark on a marks sheet is worse than an absent one.
+  theoryMax    Int?
+  theoryMin    Int?
+  practicalMax Int?
+  practicalMin Int?
+
   /// Subject rows as JSON — SQLite has no native JSON column type.
   subjects      String    @default("[]")
   marksObtained Int       @default(0)
@@ -114,6 +133,60 @@ model Certificate {
 
   @@index([certificateNo])
   @@index([rollNo])
+}
+
+/// Register of migration and provisional certificates.
+///
+/// Separate from Certificate, which is the degree register and is what the
+/// public /verify/certificate page resolves against. Putting these two here
+/// would change what that page confirms, and a provisional certificate is
+/// not a degree.
+///
+/// The point of the register is the same though: nothing is printed that is
+/// not recorded first, so a document presented at a counter can always be
+/// checked against what the university actually issued, and the office can
+/// see that a student has already been given one.
+model IssuedDocument {
+  id   String @id @default(cuid())
+  /// MIGRATION | PROVISIONAL
+  kind String
+
+  /// The number printed top-right, as on the specimens: six digits.
+  ///
+  /// Random within that range, not a counter. The originals look sequential,
+  /// which tells anyone holding one roughly how many the university has
+  /// issued and what the next one will be. Six digits is a reference, not a
+  /// secret — verification is against this register, not against the number.
+  serialNo String @unique
+
+  /// Snapshot of the student as printed. Held on the row rather than read
+  /// through the relation at print time so a reprint years later reproduces
+  /// the document that was issued, not the record as it stands today.
+  rollNo       String
+  studentName  String
+  fatherName   String
+  motherName   String
+  enrollmentNo String
+  programme    String
+  /// "JUNE-2019", as printed. Empty for a migration certificate.
+  examSession  String @default("")
+  /// "FIRST", as printed. Empty for a migration certificate.
+  division     String @default("")
+
+  /// VALID | CANCELLED
+  status String  @default("VALID")
+  notes  String?
+
+  issuedOn      DateTime @default(now())
+  issuedByEmail String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  studentId String?
+  student   Student? @relation(fields: [studentId], references: [id], onDelete: SetNull)
+
+  @@index([rollNo])
+  @@index([kind, issuedOn])
 }
 
 /// Append-only trail. Results and certificates are the records most worth
@@ -210,6 +283,7 @@ model Student {
 
   results      Result[]
   certificates Certificate[]
+  documents    IssuedDocument[]
   corrections  CorrectionRequest[]
 
   // Both halves of the login are matched together.

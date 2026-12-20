@@ -33,6 +33,20 @@ const SEMESTERS = [
   'Semester V', 'Semester VI', 'Semester VII', 'Semester VIII',
 ]
 
+/**
+ * A marks-scheme box: blank means "not recorded", not zero.
+ *
+ * The printed sheet leaves the column heading empty rather than claiming a
+ * pass mark nobody has confirmed, so an empty box has to survive as null all
+ * the way to the database.
+ */
+function scheme(v: string): number | null {
+  const t = v.trim()
+  if (t === '') return null
+  const n = Number(t)
+  return Number.isFinite(n) ? n : null
+}
+
 function emptyForm() {
   return {
     roll_no: '',
@@ -44,6 +58,14 @@ function emptyForm() {
     marks_obtained: '',
     marks_max: '',
     sgpa: '',
+    // Printed on the statement of marks. Blank for the scheme fields means
+    // "not recorded" and the sheet leaves that heading empty, which is why
+    // they are strings here rather than numbers defaulted to zero.
+    attempt: '1',
+    theory_max: '',
+    theory_min: '',
+    practical_max: '',
+    practical_min: '',
   }
 }
 
@@ -118,6 +140,11 @@ export function ResultsManager() {
       marks_max: addTotals ? addTotals.max : Number(form.marks_max) || 0,
       sgpa: addSgpa ?? (Number(form.sgpa) || 0),
       status: form.status,
+      attempt: Number(form.attempt) || 1,
+      theory_max: scheme(form.theory_max),
+      theory_min: scheme(form.theory_min),
+      practical_max: scheme(form.practical_max),
+      practical_min: scheme(form.practical_min),
     })
     setBusy(false)
 
@@ -377,6 +404,20 @@ export function ResultsManager() {
             <Text id="marks_obtained" label="Marks Obtained" value={addTotals ? String(addTotals.obtained) : form.marks_obtained} onChange={(v) => setForm({ ...form, marks_obtained: v })} placeholder="412" readOnly={!!addTotals} hint={addTotals ? 'Added up from the subjects below.' : undefined} />
             <Text id="marks_max" label="Maximum Marks" value={addTotals ? String(addTotals.max) : form.marks_max} onChange={(v) => setForm({ ...form, marks_max: v })} placeholder="550" readOnly={!!addTotals} hint={addTotals ? 'Added up from the subjects below.' : undefined} />
             <Text id="sgpa" label="SGPA" value={addSgpa === null ? form.sgpa : addSgpa.toFixed(2)} onChange={(v) => setForm({ ...form, sgpa: v })} placeholder="7.88" readOnly={addSgpa !== null} hint={addSgpa === null ? 'Enter credits per subject to calculate this automatically.' : 'Credit-weighted, from the subjects below.'} />
+          </div>
+
+          {/*
+            What the printed statement of marks needs and the record did not
+            hold. The four scheme boxes are the column headings of the marks
+            table; leaving one blank prints that heading empty rather than a
+            pass mark nobody has confirmed.
+          */}
+          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-hair pt-4 md:grid-cols-5">
+            <Text id="attempt" label="Attempt" value={form.attempt} onChange={(v) => setForm({ ...form, attempt: v })} placeholder="1" hint="Printed on the sheet." />
+            <Text id="theory_max" label="Theory max" value={form.theory_max} onChange={(v) => setForm({ ...form, theory_max: v })} placeholder="100" />
+            <Text id="theory_min" label="Theory pass" value={form.theory_min} onChange={(v) => setForm({ ...form, theory_min: v })} placeholder="35" />
+            <Text id="practical_max" label="Practical max" value={form.practical_max} onChange={(v) => setForm({ ...form, practical_max: v })} placeholder="50" />
+            <Text id="practical_min" label="Practical pass" value={form.practical_min} onChange={(v) => setForm({ ...form, practical_min: v })} placeholder="18" />
           </div>
 
           <SubjectEditor idPrefix="add" value={subjects} onChange={setSubjects} />

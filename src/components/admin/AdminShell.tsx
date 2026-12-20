@@ -47,6 +47,7 @@ const GROUPS: Group[] = [
       { href: '/admin/students', label: 'Students', icon: 'students', permission: 'students.view' },
       { href: '/admin/results', label: 'Results', icon: 'results', permission: 'results.manage' },
       { href: '/admin/certificates', label: 'Degrees', icon: 'degrees', permission: 'certificates.view' },
+      { href: '/admin/issue', label: 'Issue documents', icon: 'degrees', permission: 'certificates.view' },
       { href: '/admin/requests', label: 'Student requests', icon: 'requests', permission: 'reviews.photos' },
     ],
   },

@@ -534,7 +534,26 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Only the sheets reach the paper: no admin chrome, no preview controls. */
+  /*
+   * Only the sheets reach the paper. #doc-print-root is portalled to <body>,
+   * so hiding body's other children removes the whole admin shell — nav,
+   * header, the student picker — without each of them needing to know that
+   * printing exists. Same approach as #sheet-overlay above, for the same
+   * reason: the preview is nested deep in the panel's DOM and cannot be
+   * isolated from where it sits.
+   */
+  body.doc-printing > *:not(#doc-print-root) {
+    display: none !important;
+  }
+  body.doc-printing #doc-print-root {
+    position: static !important;
+    inset: auto !important;
+    z-index: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+  /* The toolbar inside the overlay is chrome, not document. */
   body.doc-printing .doc-chrome {
     display: none !important;
   }

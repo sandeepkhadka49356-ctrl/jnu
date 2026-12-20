@@ -678,6 +678,17 @@ export type Examinations = {
   controllerTitle: string
   /** Media id of the Controller's scanned signature, or null. */
   signatureId: string | null
+  /**
+   * Scanned signatures printed on the degree, which is signed by two
+   * officers rather than by the Controller.
+   *
+   * Null is a valid, and safer, state: an unset signature prints nothing but
+   * the caption, and the officer signs by hand — which is exactly what the
+   * university has always done with degrees. Nothing here should make an
+   * unsigned degree look signed.
+   */
+  chancellorSignatureId: string | null
+  viceChancellorSignatureId: string | null
   place: string
   centre: string
 }
@@ -685,6 +696,8 @@ export type Examinations = {
 export const DEFAULT_EXAMINATIONS: Examinations = {
   controllerTitle: 'Controller of Examinations',
   signatureId: null,
+  chancellorSignatureId: null,
+  viceChancellorSignatureId: null,
   place: 'Jodhpur, Rajasthan',
   centre: 'Main Campus',
 }
@@ -695,6 +708,8 @@ export function normaliseExaminations(v: unknown): Examinations {
   return {
     controllerTitle: str(o.controllerTitle, 80) || d.controllerTitle,
     signatureId: safeId(o.signatureId),
+    chancellorSignatureId: safeId(o.chancellorSignatureId),
+    viceChancellorSignatureId: safeId(o.viceChancellorSignatureId),
     place: str(o.place, 80) || d.place,
     centre: str(o.centre, 80) || d.centre,
   }

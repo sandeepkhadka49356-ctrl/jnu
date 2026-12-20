@@ -30,6 +30,8 @@ export default function ExaminationsPage() {
   if (exams.loading || layout.loading) return <Loading />
 
   const signatureUrl = (exams.extra.signatureUrl as string | null) ?? null
+  const chancellorSignatureUrl = (exams.extra.chancellorSignatureUrl as string | null) ?? null
+  const viceChancellorSignatureUrl = (exams.extra.viceChancellorSignatureUrl as string | null) ?? null
   const setField = (id: StationeryField, patch: Record<string, unknown>) =>
     layout.set('fields', { ...layout.value.fields, [id]: { ...layout.value.fields[id], ...patch } })
 
@@ -75,6 +77,31 @@ export default function ExaminationsPage() {
             This image is never included in ordinary public pages — only on a signed-in student&rsquo;s own
             marksheet.
           </p>
+        </div>
+
+        {/*
+          The degree carries two signatures rather than the Controller's.
+          Both are optional and empty is the safer state: an unset signature
+          prints the caption alone and the officer signs by hand, which is
+          what the university has always done with degrees.
+        */}
+        <div className="mt-4 grid gap-4 border-t border-hair pt-4 md:grid-cols-2">
+          <ImageField
+            label="Chancellor / Chairperson signature"
+            hint="Printed bottom-left of the degree. Leave empty to print the caption only and sign by hand."
+            url={chancellorSignatureUrl}
+            height={64}
+            onPick={(m) => exams.set('chancellorSignatureId', m.id)}
+            onClear={() => exams.set('chancellorSignatureId', null)}
+          />
+          <ImageField
+            label="Vice-Chancellor / President signature"
+            hint="Printed bottom-right of the degree. Leave empty to print the caption only and sign by hand."
+            url={viceChancellorSignatureUrl}
+            height={64}
+            onPick={(m) => exams.set('viceChancellorSignatureId', m.id)}
+            onClear={() => exams.set('viceChancellorSignatureId', null)}
+          />
         </div>
       </Card>
 

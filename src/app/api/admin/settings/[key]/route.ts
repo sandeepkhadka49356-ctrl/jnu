@@ -42,9 +42,18 @@ async function mediaUrl(id: string | null, width: number): Promise<string | null
 /** Preview URLs for media referenced by a setting, for the admin form only. */
 async function extras(key: SettingKey, value: unknown) {
   if (key === 'examinations') {
-    // The signature is served only here, to staff with exams.settings —
-    // never in public page data.
-    return { signatureUrl: await mediaUrl((value as { signatureId: string | null }).signatureId, 640) }
+    // Signatures are served only here, to staff with exams.settings — never
+    // in public page data.
+    const v = value as {
+      signatureId: string | null
+      chancellorSignatureId: string | null
+      viceChancellorSignatureId: string | null
+    }
+    return {
+      signatureUrl: await mediaUrl(v.signatureId, 640),
+      chancellorSignatureUrl: await mediaUrl(v.chancellorSignatureId, 640),
+      viceChancellorSignatureUrl: await mediaUrl(v.viceChancellorSignatureId, 640),
+    }
   }
   if (key === 'branding') {
     const v = value as { logoId: string | null; crestId: string | null; ogImageId: string | null }

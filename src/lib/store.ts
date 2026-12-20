@@ -57,6 +57,18 @@ export type ResultRecord = {
   published_at?: string | null
   /** Printed serial, e.g. JNU-SOM-7K3M-Q9XA-2BCD. Encoded in the QR code. */
   serial?: string | null
+  /** Attempt number, printed on the statement of marks. */
+  attempt?: number
+  /**
+   * Maximum and pass marks for theory and practical papers, as printed in
+   * the marks table's column headings. Null means the exam cell has not
+   * recorded the scheme, and the sheet leaves that heading blank rather
+   * than printing an invented pass mark.
+   */
+  theory_max?: number | null
+  theory_min?: number | null
+  practical_max?: number | null
+  practical_min?: number | null
 }
 
 export type CertificateRecord = {
@@ -148,6 +160,11 @@ type ApiResult = {
   published?: boolean
   publishedAt?: string | null
   serial?: string | null
+  attempt?: number
+  theoryMax?: number | null
+  theoryMin?: number | null
+  practicalMax?: number | null
+  practicalMin?: number | null
 }
 
 function toResult(r: ApiResult): ResultRecord {
@@ -166,6 +183,11 @@ function toResult(r: ApiResult): ResultRecord {
     published: r.published ?? true,
     published_at: r.publishedAt ?? null,
     serial: r.serial ?? null,
+    attempt: r.attempt ?? 1,
+    theory_max: r.theoryMax ?? null,
+    theory_min: r.theoryMin ?? null,
+    practical_max: r.practicalMax ?? null,
+    practical_min: r.practicalMin ?? null,
   }
 }
 
@@ -225,6 +247,11 @@ export async function addResult(
       marksMax: input.marks_max,
       sgpa: input.sgpa,
       status: input.status,
+      attempt: input.attempt,
+      theoryMax: input.theory_max,
+      theoryMin: input.theory_min,
+      practicalMax: input.practical_max,
+      practicalMin: input.practical_min,
     }),
   })
 

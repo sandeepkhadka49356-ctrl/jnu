@@ -1,0 +1,278 @@
+import 'server-only'
+
+import { db } from '@/lib/db'
+import { readSetting } from '@/lib/content'
+import { divisionFor, formatSerial, percentageOf } from '@/lib/marksheet'
+import { pickVariant, parseVariants } from '@/lib/media-shared'
+import { SITE_URL } from '@/lib/site-url'
+import type { Subject } from '@/lib/store'
+
+import {
+  divisionWord,
+  examLabel,
+  issuedOnLabel,
+  monthYear,
+  sessionLabel,
+  slashDate,
+  dashedDate,
+} from './format'
+import type {
+  DegreeDoc,
+  MigrationDoc,
+  PaperRow,
+  ProvisionalDoc,
+  StatementOfMarksDoc,
+} from './types'
+
+/**
+ * Turns records into the shapes the printed templates take.
+ *
+ * This is where the documents get their facts, and it is the only place that
+ * reads the database for them. The templates themselves compute nothing —
+ * see the note in types.ts — so every number that reaches paper is decided
+ * here, once, against the record.
+ *
+ * Every builder takes an `overrides` bag. The registrar can correct the
+ * printed wording of a few fields before issuing, because a reprint has to
+ * match the document it replaces and the register does not hold the old
+ * spellings: examination sessions were recorded as "Even 2025-26" and the
+ * sheets have always said "JUNE 2018". Overrides change how a value is
+ * spelled, never what it is — marks, division and identity come from the
+ * record and are not editable here.
+ */
+
+async function mediaUrl(id: string | null, width: number): Promise<string | null> {
+  if (!id) return null
+  const m = await db.media.findUnique({ where: { id } })
+  return m ? (pickVariant(parseVariants(m.variants), width)?.path ?? null) : null
+}
+
+function parseSubjects(json: string): Subject[] {
+  try {
+    const v: unknown = JSON.parse(json)
+    return Array.isArray(v) ? (v as Subject[]) : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * One table row.
+ *
+ * A paper with no practical component is stored without the split and prints
+ * its whole total under Theory, with N/A under Practical — which is what the
+ * specimens do. A practical-only paper is the mirror of that.
+ */
+function paperRow(s: Subject): PaperRow {
+  const hasSplit = s.theory !== undefined || s.practical !== undefined
+  return {
+    code: s.code,
+    name: s.name,
+    theory: hasSplit ? (s.theory ?? null) : s.obtained,
+    practical: hasSplit ? (s.practical ?? null) : null,
+    totalMax: s.max,
+    totalObtained: s.obtained,
+  }
+}
+
+export type MarksOverrides = {
+  examLabel?: string
+  issuedOn?: string
+  attempt?: string
+}
+
+/**
+ * The statement of marks for one published result.
+ *
+ * `history` is every published result for the same student, used for the
+ * running-totals strip the final sheet carries. Passing fewer is safe: the
+ * strip only appears when this result is the last of them.
+ */
+export async function buildStatementOfMarks(
+  resultId: string,
+  overrides: MarksOverrides = {}
+): Promise<StatementOfMarksDoc | null> {
+  const result = await db.result.findUnique({
+    where: { id: resultId },
+    include: { student: true },
+  })
+  if (!result) return null
+
+  const exams = await readSetting('examinations')
+  const signatureUrl = await mediaUrl(exams.signatureId, 640)
+
+  const subjects = parseSubjects(result.subjects)
+  const papers = subjects.map(paperRow)
+
+  const totals = papers.reduce(
+    (a, p) => ({
+      theory: a.theory + (p.theory ?? 0),
+      practical: a.practical + (p.practical ?? 0),
+      max: a.max + p.totalMax,
+      obtained: a.obtained + p.totalObtained,
+    }),
+    { theory: 0, practical: 0, max: 0, obtained: 0 }
+  )
+
+  // Every published result for this student, oldest first, so the strip
+  // reads left to right the way the paper does.
+  const history = await db.result.findMany({
+    where: { published: true, ...(result.studentId ? { studentId: result.studentId } : { rollNo: result.rollNo }) },
+    orderBy: [{ examSession: 'asc' }, { semester: 'asc' }],
+  })
+
+  // The strip is printed only on the last sheet of a programme, as on the
+  // specimens — on any earlier one it would state a grand total that is not
+  // yet the student's total.
+  const isFinal = history.length > 1 && history[history.length - 1]?.id === result.id
+  // The grand total is every published semester summed, including this one —
+  // not lib/grading's cumulative(), which deliberately counts only semesters
+  // BELOW the current one because it answers a different question.
+  const grandTotal = history.reduce(
+    (a, r) => ({ obtained: a.obtained + r.marksObtained, max: a.max + r.marksMax }),
+    { obtained: 0, max: 0 }
+  )
+
+  const summary = isFinal
+    ? {
+        columns: history.map((r) => ({
+          label: r.semester.replace(/^semester\s+/i, '').toUpperCase().concat(' SEM'),
+          obtained: r.marksObtained,
+          max: r.marksMax,
+        })),
+        grandTotal,
+        result: history.every((r) => r.status === 'PASS') ? 'PASS' : 'FAIL',
+      }
+    : undefined
+
+  // Maxima fall back to what the subject rows already imply; minima do not
+  // fall back at all. An invented pass mark on a marks sheet is a false
+  // statement where a blank is merely silent, so a scheme the exam cell has
+  // not recorded prints nothing in that heading.
+  const widest = (rows: PaperRow[]) => {
+    const max = Math.max(0, ...rows.map((p) => p.totalMax))
+    return max > 0 ? max : null
+  }
+  const theoryPapers = papers.filter((p) => p.theory !== null)
+  const practicalPapers = papers.filter((p) => p.practical !== null)
+
+  return {
+    serialNo: result.verifyToken ? formatSerial(result.verifyToken, 'SOM') : '—',
+    programme: result.programme.toUpperCase(),
+    examLabel: overrides.examLabel?.trim() || examLabel(result.semester, result.examSession),
+    candidateName: (result.student?.fullName ?? result.studentName).toUpperCase(),
+    fatherName: (result.student?.fatherName ?? '').toUpperCase(),
+    motherName: (result.student?.motherName ?? '').toUpperCase(),
+    rollNo: result.rollNo,
+    enrollmentNo: result.student?.enrollmentNo ?? '—',
+    attempt: overrides.attempt?.trim() || String(result.attempt),
+    theoryMax: result.theoryMax ?? widest(theoryPapers),
+    theoryMin: result.theoryMin,
+    practicalMax: result.practicalMax ?? widest(practicalPapers),
+    practicalMin: result.practicalMin,
+    papers,
+    totals,
+    remark: divisionFor(
+      result.status as 'PASS' | 'FAIL' | 'ATKT' | 'WITHHELD',
+      percentageOf(result.marksObtained, result.marksMax)
+    ),
+    summary,
+    issuedOn:
+      overrides.issuedOn?.trim() ||
+      issuedOnLabel(result.publishedAt ?? result.updatedAt),
+    place: exams.place || 'Jodhpur',
+    // Only a published result carries a code anyone can resolve. An
+    // unpublished sheet must not print one that looks verifiable.
+    verifyUrl:
+      result.published && result.verifyToken
+        ? `${SITE_URL}/verify/marksheet/?sn=${encodeURIComponent(formatSerial(result.verifyToken, 'SOM'))}`
+        : null,
+    signatureUrl,
+  }
+}
+
+export type DegreeOverrides = {
+  awardName?: string
+  awardAbbr?: string
+  examHeldOn?: string
+  dateOfIssue?: string
+}
+
+/** The degree, for an entry already in the certificate register. */
+export async function buildDegree(
+  certificateId: string,
+  overrides: DegreeOverrides = {}
+): Promise<DegreeDoc | null> {
+  const cert = await db.certificate.findUnique({
+    where: { id: certificateId },
+    include: { student: true },
+  })
+  if (!cert) return null
+
+  const exams = await readSetting('examinations')
+  const chancellorSignatureUrl = await mediaUrl(exams.chancellorSignatureId, 640)
+  const viceChancellorSignatureUrl = await mediaUrl(exams.viceChancellorSignatureId, 640)
+
+  return {
+    rollAndYear: `${cert.rollNo ?? cert.student?.rollNo ?? '—'}/${cert.awardYear}`,
+    enrollmentNo: cert.enrollmentNo,
+    candidateName: cert.studentName,
+    division: divisionWord(cert.division),
+    awardName: (overrides.awardName?.trim() || cert.programme).toUpperCase(),
+    awardAbbr: overrides.awardAbbr?.trim() || null,
+    examHeldOn: overrides.examHeldOn?.trim() || monthYear(cert.issuedOn),
+    dateOfIssue: overrides.dateOfIssue?.trim() || slashDate(cert.issuedOn),
+    // Printed from a constant in the template, at the client's instruction —
+    // the wording is the same on every certificate the university issues.
+    establishmentLine: null,
+    chancellorSignatureUrl,
+    viceChancellorSignatureUrl,
+  }
+}
+
+/** Migration certificate, from its register entry. */
+export async function buildMigration(documentId: string): Promise<MigrationDoc | null> {
+  const row = await db.issuedDocument.findUnique({ where: { id: documentId } })
+  if (!row || row.kind !== 'MIGRATION') return null
+
+  const exams = await readSetting('examinations')
+  return {
+    serialNo: row.serialNo,
+    candidateName: row.studentName.toUpperCase(),
+    fatherName: row.fatherName.toUpperCase(),
+    enrollmentNo: row.enrollmentNo,
+    place: exams.place || 'Jodhpur',
+    dated: dashedDate(row.issuedOn),
+    signatureUrl: await mediaUrl(exams.signatureId, 640),
+    signatory: 'Asstt. Registrar',
+  }
+}
+
+/** The two fixed notes printed under the rule on the provisional sheet. */
+export const PROVISIONAL_NOTES = [
+  'The printed degree of passing the examination will be issued to him/her later on.',
+  'In case of any mistake being detected during the preparation of the Provisional Certificate or brought to notice afterwards, the University will be fully empowered to correct the same.',
+]
+
+/** Provisional certificate, from its register entry. */
+export async function buildProvisional(documentId: string): Promise<ProvisionalDoc | null> {
+  const row = await db.issuedDocument.findUnique({ where: { id: documentId } })
+  if (!row || row.kind !== 'PROVISIONAL') return null
+
+  const exams = await readSetting('examinations')
+  return {
+    serialNo: row.serialNo,
+    rollNo: row.rollNo,
+    candidateName: row.studentName.toUpperCase(),
+    fatherName: row.fatherName.toUpperCase(),
+    motherName: row.motherName.toUpperCase(),
+    programme: row.programme.toUpperCase(),
+    examSession: sessionLabel(row.examSession),
+    division: divisionWord(row.division),
+    place: exams.place || 'Jodhpur',
+    dated: dashedDate(row.issuedOn),
+    signatureUrl: await mediaUrl(exams.signatureId, 640),
+    signatory: 'Registrar',
+    notes: PROVISIONAL_NOTES,
+  }
+}
