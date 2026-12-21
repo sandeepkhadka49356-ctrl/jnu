@@ -127,7 +127,18 @@ export function StatementOfMarks({
       />
 
       {/* ---------------------------------------------------------- header */}
-      <At x={139.1} y={7.3} w={55.7} align="right" size={9.8} weight={700}>
+      {/*
+       * The box is wider than the specimen's, and deliberately. The original
+       * prints a six-digit S.No.; this prints the full serial, which is 22
+       * characters, and `JNU-SOM-WWWW-WWWW-WWWW` measures 68.8mm against the
+       * 55.7mm the specimen allows. Measured, not guessed: the widest glyph
+       * in SERIAL_ALPHABET is W, and two of the sample serials already
+       * overflowed. Nothing else sits on this row until the university name
+       * at y=15, so the field grows leftwards; it is right-aligned, so a
+       * short serial still ends exactly where the specimen's does and the
+       * usual case looks unchanged.
+       */}
+      <At x={118} y={7.3} w={76.8} align="right" size={9.8} weight={700}>
         {`S.NO. ${doc.serialNo}`}
       </At>
 
@@ -321,12 +332,20 @@ function SummaryStrip({
         </div>
       ))}
 
-      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={top + 2.2}>GRAND TOTAL</Cell>
-      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={mid + 2.2}>
+      {/*
+       * `edges` ends [..., semestersEnd, semestersEnd + grandWidth,
+       * COL.right], so GRAND TOTAL is the last-but-two to last-but-one gap
+       * and RESULT is the final one. Indexing both one place further right
+       * put GRAND TOTAL in the RESULT column, left the real GRAND TOTAL cell
+       * empty, and collapsed RESULT to zero width between COL.right and
+       * itself — where the text still painted, just outside its own box.
+       */}
+      <Cell from={edges[edges.length - 3]} to={edges[edges.length - 2]} y={top + 2.2}>GRAND TOTAL</Cell>
+      <Cell from={edges[edges.length - 3]} to={edges[edges.length - 2]} y={mid + 2.2}>
         {`${summary.grandTotal.obtained}/${summary.grandTotal.max}`}
       </Cell>
-      <Cell from={edges[edges.length - 1]} to={COL.right} y={top + 2.2}>RESULT</Cell>
-      <Cell from={edges[edges.length - 1]} to={COL.right} y={mid + 2.2}>{summary.result}</Cell>
+      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={top + 2.2}>RESULT</Cell>
+      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={mid + 2.2}>{summary.result}</Cell>
     </>
   )
 }

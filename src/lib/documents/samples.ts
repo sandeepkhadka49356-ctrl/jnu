@@ -16,7 +16,12 @@ import type {
  */
 
 export const SAMPLE_MARKS: StatementOfMarksDoc = {
-  serialNo: '219035',
+  // The long form, because that is what buildStatementOfMarks actually
+  // prints: `formatSerial(result.verifyToken, 'SOM')`. The client's specimens
+  // carry a six-digit number, and a sample that copied them would be showing
+  // a document the system never produces — the S.No. box has to be proved
+  // against the string that really lands in it.
+  serialNo: 'JNU-SOM-7K3M-Q9XA-2BCD',
   programme: 'BACHELOR OF COMPUTER APPLICATIONS',
   examLabel: 'I Sem Examination (DEC 2016)',
   candidateName: 'SPECIMEN CANDIDATE NAME',
@@ -40,14 +45,17 @@ export const SAMPLE_MARKS: StatementOfMarksDoc = {
   remark: 'First Division',
   issuedOn: '09 MARCH 2017',
   place: 'Jodhpur',
-  verifyUrl: 'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=219035',
+  verifyUrl:
+    'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=JNU-SOM-7K3M-Q9XA-2BCD',
   signatureUrl: null,
 }
 
 /** The final semester, which also carries the running-totals strip. */
 export const SAMPLE_MARKS_FINAL: StatementOfMarksDoc = {
   ...SAMPLE_MARKS,
-  serialNo: '269040',
+  serialNo: 'JNU-SOM-4T8N-P2VR-6HJS',
+  verifyUrl:
+    'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=JNU-SOM-4T8N-P2VR-6HJS',
   examLabel: 'VI Sem Examination (JUNE 2019)',
   papers: [
     { code: 'BCA-601', name: 'DESIGN AND ANALYSIS OF ALGORITHMS', theory: 67, practical: null, totalMax: 100, totalObtained: 67 },
