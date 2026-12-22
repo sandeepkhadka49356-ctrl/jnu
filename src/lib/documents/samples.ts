@@ -47,7 +47,7 @@ export const SAMPLE_MARKS: StatementOfMarksDoc = {
   place: 'Jodhpur',
   verifyUrl:
     'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=JNU-SOM-7K3M-Q9XA-2BCD',
-  signatureUrl: null,
+  signatureUrl: '/images/brand/controller-signature.png',
 }
 
 /** The final semester, which also carries the running-totals strip. */
@@ -102,7 +102,7 @@ export const SAMPLE_MIGRATION: MigrationDoc = {
   enrollmentNo: 'JNU-BCA-160926',
   place: 'Jodhpur',
   dated: '10-11-2019',
-  signatureUrl: null,
+  signatureUrl: '/images/brand/controller-signature.png',
   signatory: 'Asstt. Registrar',
 }
 
@@ -117,7 +117,7 @@ export const SAMPLE_PROVISIONAL: ProvisionalDoc = {
   division: 'FIRST',
   place: 'Jodhpur',
   dated: '10-11-2019',
-  signatureUrl: null,
+  signatureUrl: '/images/brand/controller-signature.png',
   signatory: 'Registrar',
   notes: [
     'The printed degree of passing the examination will be issued to him/her later on.',

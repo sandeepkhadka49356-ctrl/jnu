@@ -83,9 +83,96 @@ async function main() {
     data[i + 2] = tb
   }
 
+  /*
+   * Thicken the ink. The lettering rings on the specimen measure 0.18–0.21mm
+   * at the printed 20.8mm; straight off the client's artwork they come out at
+   * 0.06–0.08mm, so the crest reads as a fine outline where the document
+   * reads as solid. That is a difference between the two renditions, not
+   * between the two files — the document is the thing being matched, so the
+   * strokes are grown to meet it.
+   *
+   * A max-filter on "is this pixel dark" over a disc of DILATE px. At 768px
+   * for a 20.8mm crest, one pixel is 0.027mm, so radius 2 adds about 0.11mm
+   * across a stroke — 0.07mm to 0.18mm, which is the measured gap. The outer
+   * ring is ~2mm thick and does not care.
+   */
+  const DILATE = 2
+  /** Anything that survives an erosion by this is a solid mass, not a stroke. */
+  const OPEN = 5
+  const isDark = new Uint8Array(width * height)
+  for (let p = 0; p < width * height; p++) {
+    const i = p * channels
+    if (data[i + 3] < 8) continue
+    const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+    if (lum < 110) isDark[p] = 1
+  }
+  const disc = (r: number) => {
+    const o: number[] = []
+    for (let dy = -r; dy <= r; dy++)
+      for (let dx = -r; dx <= r; dx++)
+        if (dx * dx + dy * dy <= r * r) o.push(dy * width + dx)
+    return o
+  }
+  const morph = (src: Uint8Array, r: number, mode: 'erode' | 'dilate') => {
+    const off = disc(r)
+    const out = new Uint8Array(width * height)
+    for (let y = r; y < height - r; y++) {
+      for (let x = r; x < width - r; x++) {
+        const p = y * width + x
+        if (mode === 'dilate') {
+          if (src[p]) { out[p] = 1; continue }
+          for (const o of off) if (src[p + o]) { out[p] = 1; break }
+        } else {
+          let all = 1
+          for (const o of off) if (!src[p + o]) { all = 0; break }
+          out[p] = all
+        }
+      }
+    }
+    return out
+  }
+
+  /*
+   * Grow the strokes, not the ring. A blanket dilation also fattens the outer
+   * band, which is already a shade heavier than the specimen's. An opening
+   * (erode then dilate) keeps only what is genuinely solid — the ring, the
+   * lamp, the disc — so subtracting it leaves the lettering and the lotus
+   * outlines, and only those are grown.
+   */
+  const solid = morph(morph(isDark, OPEN, 'erode'), OPEN, 'dilate')
+  /*
+   * ...and only inside the lettering band. The sawtooth on the ring's inner
+   * edge is thin by this test too, so growing everything thin merged the
+   * teeth into a solid band: 99% ink at r=0.78 where the specimen reads 23%.
+   * The two rings of type sit between 0.60 and 0.755 of the radius; nothing
+   * outside that needs growing, and the lotus outlines already match.
+   */
+  const R0 = 0.60, R1 = 0.755
+  const cx = width / 2, cy = height / 2, rad = width / 2
+  const thin = new Uint8Array(width * height)
+  for (let p = 0; p < width * height; p++) {
+    if (!isDark[p] || solid[p]) continue
+    const x = p % width, y = (p / width) | 0
+    const f = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / rad
+    if (f >= R0 && f <= R1) thin[p] = 1
+  }
+  const grownThin = morph(thin, DILATE, 'dilate')
+  const grown = new Uint8Array(width * height)
+  for (let p = 0; p < width * height; p++) grown[p] = isDark[p] || grownThin[p] ? 1 : 0
+  let thickened = 0
+  for (let p = 0; p < width * height; p++) {
+    if (!grown[p] || isDark[p]) continue
+    const i = p * channels
+    if (data[i + 3] < 8) continue          // never paint outside the circle
+    data[i] = DARK[0]; data[i + 1] = DARK[1]; data[i + 2] = DARK[2]
+    thickened++
+  }
+
   await sharp(data, { raw: { width, height, channels } })
     .png({ compressionLevel: 9, effort: 10 })
     .toFile(OUT)
+
+  console.log(`thickened ${thickened} px (dilate r=${DILATE})`)
 
   console.log(`wrote ${OUT} — ${width}x${height}, ${(statSync(OUT).size / 1024).toFixed(0)} KB`)
   for (const [c, n] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {

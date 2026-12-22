@@ -128,7 +128,7 @@ export function StatementOfMarks({
        * Watermark, matched to the specimen rather than left on the defaults.
        *
        *   tone     its strokes core at rgb(192,192,201); a render at
-       *            rgb(187,187,196) lands there once antialiasing lightens it
+       *            rgb(177,179,185) lands there once antialiasing lightens it
        *   rowGap   4.46mm, from the autocorrelation of the row profile in a
        *            clear strip — the 5.1mm default left it visibly sparse
        *   size     8.15pt, from the 40.66mm column pitch against 42.15mm
@@ -139,7 +139,7 @@ export function StatementOfMarks({
        */}
       <TiledWatermark
         text="Jodhpur National University"
-        color="rgb(187,187,196)"
+        color="rgb(177,179,185)"
         opacity={1}
         size={8.15}
         rowGap={4.46}
@@ -336,12 +336,19 @@ export function StatementOfMarks({
         <img
           src={doc.signatureUrl}
           alt=""
+          /*
+           * Sized so the strokes themselves land where the specimen's do —
+           * x 166.4→191.4mm, y 209.6→221.0mm. The box is larger than that
+           * because object-fit: contain letterboxes the image inside it and
+           * the PNG carries a 3px margin of its own, so the ink ends up
+           * about 2.4mm in from the left edge and 0.6mm down.
+           */
           style={{
             position: 'absolute',
-            left: mm(167),
-            top: mm(211.3),
-            width: mm(26.6),
-            height: mm(10.7),
+            left: mm(163.5),
+            top: mm(209),
+            width: mm(31.2),
+            height: mm(12.55),
             objectFit: 'contain',
           }}
         />
