@@ -15,10 +15,28 @@ import localFont from 'next/font/local'
  *   Nirmala UI       -> Noto Sans Devanagari (OFL)
  *   Monotype Corsiva -> URW Z003    (Chancery clone, AGPL + font exception)
  *
- * Each stack still names the original first. The examination office prints
- * from Windows, where the genuine font is installed and will be used; every
- * other machine falls back to the embedded substitute and still paginates
- * identically. Nothing here is downloaded at build time — see the note in
+ * The substitute is what actually renders, everywhere. `fallback` on
+ * next/font/local is named *after* the loaded face, so the Windows original
+ * is only reached if the embedded file fails to load. An earlier version of
+ * this comment claimed the opposite — that the office's Windows machines
+ * would print in the genuine font — and that was never true.
+ *
+ * For the three Latin faces it makes no difference: the substitutes are
+ * metric-compatible, which is the whole reason they were chosen, so the same
+ * text occupies the same width either way.
+ *
+ * Devanagari is the exception, and it is worth knowing about. Noto Sans
+ * Devanagari is not metric-compatible with Nirmala UI or Mangal — measured
+ * against the client's marks sheet, the three words of the masthead come out
+ * 11%, 1% and 4% off their true relative widths, so the line reaches the
+ * right total width with the wrong proportions inside it. The font the
+ * original was set in has not been identified: thirty-odd Devanagari
+ * families were measured against the specimen's word-width fingerprint and
+ * none matched within 14%. Preferring the Windows face here would make the
+ * output depend on the machine that prints it, which is a trade worth making
+ * deliberately rather than by accident.
+ *
+ * Nothing here is downloaded at build time — see the note in
  * student/marksheet-fonts.ts for why that rule exists.
  */
 
