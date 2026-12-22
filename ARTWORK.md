@@ -162,21 +162,31 @@ Labels and their dotted leaders are artwork. The values sit on the leaders.
 
 The two notes at the foot are fixed wording and belong in the artwork.
 
-### These two disagree with the components, and the artwork wins
+### A correction: the migration was never wrong
 
-The figures above are measured off the client's clean files. The migration
-and provisional components were built from the earlier photographs and do not
-match them:
+An earlier version of this file claimed the migration's date belonged at
+y=234.6mm where its component put it at 145, and that the component was
+therefore built on bad measurements. That was wrong, and the error was mine:
+the 145 came from figures guessed into this document, not read out of the
+component, which has 234.4. Rendering the migration and measuring it against
+the client's file puts every maroon row within 0.8mm:
 
-- the migration's date sits at **y=234.6mm**; the component puts it at 145
-- the provisional's rows are **15.9mm apart**; the component uses 14.1, an 11%
-  compression that accumulates down the page
+```text
+  client  19.1  27.8  84.3  107.4  128.3  149.1  169.6  190.4  213.1  236.0
+  ours          28.0  84.6  106.9  127.5  148.4  170.1  190.7  212.4  235.4
+```
 
-The clean files are the design, so they are what the artwork reproduces, and
-the two components get re-aligned to the finished artwork rather than the
-other way round. The marks sheet does not have this problem — its guides land
-on the client's file to within a few tenths of a millimetre, because it was
-measured from a scan that happened to be a true, uncropped A4.
+The provisional's problem was real, and is now fixed in the component: its
+rows were 14.1mm apart against the client's 15.9, a compression that ran
+10.8mm low at the masthead and 4.2mm high by the division line. Every row now
+lands within 0.4mm.
+
+One thing the measurement turned up that the artwork must account for: the
+provisional's serial sits at y=0.16mm on the client's file, which no printer
+can produce. That image is cropped at the **top** as well as the bottom, so
+its absolute vertical placement is unknowable from the file. The spacing above
+is reliable; the position of the block as a whole is anchored on the earlier
+photograph and still wants a ruler on a physical copy.
 
 The degree is the one still unverified. Its fixed wording is set in the same
 dark script face as its variable values, so the two cannot be separated by
