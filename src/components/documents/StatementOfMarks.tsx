@@ -184,15 +184,30 @@ export function StatementOfMarks({
        * and Arimo 700 gives 582. 9.8pt is right either way — the string
        * measures 21.54mm in both — so the weight was the whole defect.
        *
-       * The box is wider than the specimen's, and deliberately. The original
-       * prints a six-digit S.No.; this prints the full serial, which is 22
-       * characters, and `JNU-SOM-WWWW-WWWW-WWWW` measures 68.33mm at this
-       * weight against the 55.7mm the specimen allows. Measured, not
-       * guessed: the widest glyph in SERIAL_ALPHABET is W, and two of the
-       * sample serials already overflowed. Nothing else sits on this row
-       * until the university name at y=15, so the field grows leftwards; it
-       * is right-aligned, so a short serial still ends exactly where the
-       * specimen's does and the usual case looks unchanged.
+       * The number itself deliberately does NOT match the specimen, and this
+       * is settled rather than outstanding. The 2017 sheet prints a
+       * six-digit S.No.; this prints the verifiable serial, 22 characters of
+       * `JNU-SOM-XXXX-XXXX-XXXX`. The client was asked which the line should
+       * carry and chose the verifiable one, so do not "correct" it back to
+       * six digits to match the sample.
+       *
+       * The reason it is not a free choice: the serial on this line is what
+       * the QR and the side barcode encode, and the public verify endpoint
+       * resolves it through parseSerial(), which requires the 12-character
+       * token (see lib/marksheet.ts and api/results/verify). A six-digit
+       * number would not resolve. Printing one would mean issuing a second,
+       * human-readable reference alongside the verifiable serial — a new
+       * field, not a formatting change. The provisional and migration
+       * certificates do print six digits, because their serials are
+       * presentational only (lib/documents/format.ts, newSerialNo).
+       *
+       * Hence the box is wider than the specimen's. `JNU-SOM-WWWW-WWWW-WWWW`
+       * measures 68.33mm at this weight against the 55.7mm the specimen
+       * allows. Measured, not guessed: the widest glyph in SERIAL_ALPHABET
+       * is W, and two of the sample serials already overflowed. Nothing else
+       * sits on this row until the university name at y=15, so the field
+       * grows leftwards; it is right-aligned, so the line still ends exactly
+       * where the specimen's does.
        */}
       <At x={118} y={7.1} w={77} align="right" size={9.8} weight={400}>
         {`S.NO. ${doc.serialNo}`}
