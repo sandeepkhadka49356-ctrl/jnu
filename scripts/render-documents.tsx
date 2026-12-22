@@ -52,7 +52,7 @@ async function main() {
           type: 'svg',
           margin: 0,
           errorCorrectionLevel: 'M',
-          color: { dark: '#111111', light: '#ffffff' },
+          color: { dark: '#111111', light: '#0000' },
         })
       : Promise.resolve(null)
 
@@ -65,7 +65,7 @@ async function main() {
     /** Placement for a specimen whose scan is cropped. */
     fit?: { width: number; left: number; top: number }
   }[] = [
-    { sample: '170.png', node: <StatementOfMarks key="a" doc={SAMPLE_MARKS} qrSvg={await qr(SAMPLE_MARKS.verifyUrl)} /> },
+    { sample: '170-colour.png', node: <StatementOfMarks key="a" doc={SAMPLE_MARKS} qrSvg={await qr(SAMPLE_MARKS.verifyUrl)} /> },
     { sample: '175.png', node: <StatementOfMarks key="b" doc={SAMPLE_MARKS_FINAL} qrSvg={await qr(SAMPLE_MARKS_FINAL.verifyUrl)} /> },
     { sample: '176.png', node: <DegreeCertificate key="c" doc={SAMPLE_DEGREE} /> },
     { sample: '177.png', node: <MigrationCertificate key="d" doc={SAMPLE_MIGRATION} /> },

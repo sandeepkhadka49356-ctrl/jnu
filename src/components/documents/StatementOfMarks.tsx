@@ -14,8 +14,25 @@ import { A4, At, DocumentSheet, QrBlock, TiledWatermark, VerticalBarcode, mm } f
  * arrive from the record already worked out — see lib/documents/types.ts.
  */
 
-const NAVY = '#15216b'
+/**
+ * The university prints these documents in one violet ink, not in black.
+ *
+ * Measured off the client's 2017 marks sheet, which scans at exactly A4 so
+ * pixels map to millimetres: the densest strokes of the Devanagari and
+ * English titles sit at rgb(56,40,128) across 2,275 sampled pixels, and the
+ * crest's ring is the same ink. An earlier #15216b was read from a poor
+ * greyscale photograph and is both too dark and too blue.
+ *
+ * Only the masthead is violet. The body, the table rules and the headings
+ * measure neutral — a blue cast of about zero against the title's +71 — so
+ * they stay near-black.
+ */
+const VIOLET = 'rgb(56,40,128)'
 const RULE = '#111'
+
+/** The crest as the documents print it: the same artwork in one violet ink.
+ *  Built by scripts/make-violet-crest.ts; the website keeps the colour one. */
+const CREST = '/images/brand/jnu-crest-violet.png'
 
 /** Column boundaries of the marks table, in millimetres from the left edge. */
 const COL = {
@@ -107,7 +124,26 @@ export function StatementOfMarks({
 
   return (
     <DocumentSheet kind="marks" className={className}>
-      <TiledWatermark text="Jodhpur National University" />
+      {/*
+       * Watermark, matched to the specimen rather than left on the defaults.
+       *
+       *   tone     its strokes core at rgb(192,192,201); a render at
+       *            rgb(187,187,196) lands there once antialiasing lightens it
+       *   rowGap   4.46mm, from the autocorrelation of the row profile in a
+       *            clear strip — the 5.1mm default left it visibly sparse
+       *   size     8.15pt, from the 40.66mm column pitch against 42.15mm
+       *
+       * Given at full opacity: the tone above is already the printed result,
+       * not a colour to be faded by the 0.75 default. The other documents
+       * keep the defaults, which were measured from their own specimens.
+       */}
+      <TiledWatermark
+        text="Jodhpur National University"
+        color="rgb(187,187,196)"
+        opacity={1}
+        size={8.15}
+        rowGap={4.46}
+      />
 
       {/* Embossed seal. Sits above the watermark and below the data, as on
           the samples, where the table reads straight through it. */}
@@ -120,7 +156,7 @@ export function StatementOfMarks({
           width: mm(73),
           height: mm(73),
           opacity: 0.33,
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: `url(${CREST})`,
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
@@ -146,23 +182,45 @@ export function StatementOfMarks({
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(10.6),
-          top: mm(15.5),
-          width: mm(12.5),
-          height: mm(12.5),
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          /*
+           * 20.8mm, not the 12.5mm this was. Measured off the client's marks
+           * sheet with a violet-only filter — the earlier figure came from a
+           * bounding box the lavender watermark had leaked into, which made
+           * the crest look narrower than it is. The circle is square to
+           * within a pixel at 20.8 x 20.8mm, starting at (10.58, 13.55).
+           */
+          left: mm(10.58),
+          top: mm(13.55),
+          width: mm(20.8),
+          height: mm(20.8),
+          backgroundImage: `url(${CREST})`,
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
       />
 
-      <At x={10.4} y={15} w={184.6} align="center" size={29.9} weight={700} font="deva" color={NAVY}>
+      {/*
+       * Sizes and weights are calibrated against the client's marks sheet,
+       * not chosen. Canvas ink metrics were swept over 8–40pt at each weight
+       * and scored against the ink box measured off the scan:
+       *
+       *   Devanagari  30pt/700   w111.9 h12.44  vs real w112.71 h12.07
+       *   English     26pt/400   w104.4 h 9.00  vs real w103.79 h 9.28
+       *   Jodhpur     12.75pt/700 w16.5 h 4.23  vs real w 16.53 h 4.27
+       *
+       * The two serif lines had their weights the wrong way round. The title
+       * is regular, which is why it is a quarter taller than the old bold
+       * setting at the same measured width — bold is wider per em, so
+       * matching the width had forced the size down. "Jodhpur" is the bold
+       * one, and smaller than it looked.
+       */}
+      <At x={10.0} y={13.89} w={184.6} align="center" size={30} weight={700} font="deva" color={VIOLET}>
         जोधपुर राष्ट्रीय विश्वविद्यालय
       </At>
-      <At x={10.4} y={25.5} w={184.6} align="center" size={23.9} weight={700} font="serif" color={NAVY}>
+      <At x={10.0} y={24.57} w={184.6} align="center" size={26} weight={400} font="serif" color={VIOLET}>
         Jodhpur National University
       </At>
-      <At x={10.4} y={34.8} w={184.6} align="center" size={14.8} font="serif" color={NAVY}>
+      <At x={10.0} y={34.42} w={184.6} align="center" size={12.75} weight={700} font="serif" color={VIOLET}>
         Jodhpur
       </At>
 
@@ -182,7 +240,10 @@ export function StatementOfMarks({
         ["Father's Name", doc.fatherName, 'Enrollment No', doc.enrollmentNo],
         ["Mother's Name", doc.motherName, 'Attempt', doc.attempt],
       ] as const).map(([leftLabel, leftValue, rightLabel, rightValue], i) => {
-        const y = 64.9 + i * 5.0
+        // 5.2mm pitch, not 5.0: the specimen's three rows ink at 65.92,
+        // 71.12 and 76.32mm. At 5.0 the error compounded down the block —
+        // the third row landed 0.9mm high, which read as a cramped header.
+        const y = 65.28 + i * 5.2
         return (
           <div key={leftLabel}>
             <At x={12} y={y} size={8}>{leftLabel}</At>
@@ -204,10 +265,10 @@ export function StatementOfMarks({
 
       <VRule x={COL.left} y1={ROW.tableTop} y2={ROW.tableBottom} />
       <VRule x={COL.label} y1={ROW.headA} y2={ROW.headC} />
-      <VRule x={COL.theory} y1={ROW.tableTop} y2={ROW.tableBottom} />
-      <VRule x={COL.practical} y1={ROW.tableTop} y2={ROW.tableBottom} />
-      <VRule x={COL.totalMax} y1={ROW.tableTop} y2={ROW.tableBottom} />
-      <VRule x={COL.totalMo} y1={ROW.headA} y2={ROW.tableBottom} />
+      <VRule x={COL.theory} y1={ROW.tableTop} y2={ROW.remarkTop} />
+      <VRule x={COL.practical} y1={ROW.tableTop} y2={ROW.remarkTop} />
+      <VRule x={COL.totalMax} y1={ROW.tableTop} y2={ROW.remarkTop} />
+      <VRule x={COL.totalMo} y1={ROW.headA} y2={ROW.remarkTop} />
       <VRule x={COL.right} y1={ROW.tableTop} y2={ROW.tableBottom} />
 
       <At x={COL.left} y={ROW.tableTop + 1.1} w={COL.label - COL.left} align="center" size={8.5}>
@@ -252,7 +313,7 @@ export function StatementOfMarks({
       <Cell from={COL.totalMo} to={COL.right} y={ROW.totalTop + 1.3}>{doc.totals.obtained}</Cell>
 
       <At x={13} y={ROW.remarkTop + 1.2} size={8.5}>Remark</At>
-      <At x={95} y={ROW.remarkTop + 1.2} size={8.5}>{doc.remark}</At>
+      <At x={104.2} y={ROW.remarkTop + 1.2} size={8.5}>{doc.remark}</At>
 
       {/* ------------------------------------- running totals, final sheet */}
       {summary ? <SummaryStrip summary={summary} top={summaryTop} height={summaryHeight} /> : null}
@@ -285,9 +346,9 @@ export function StatementOfMarks({
           }}
         />
       ) : null}
-      <At x={140} y={226.3} w={55.7} align="right" size={9}>Controller of Examination</At>
+      <At x={140} y={225.56} w={55.7} align="right" size={9.8}>Controller of Examination</At>
 
-      <At x={11.7} y={226.3} size={8.5}>{`Issued on: ${doc.issuedOn}`}</At>
+      <At x={11.9} y={225.74} size={7.8}>{`Issued on: ${doc.issuedOn}`}</At>
       <At x={11.7} y={231.3} size={8.5}>{doc.place}</At>
     </DocumentSheet>
   )
@@ -373,7 +434,7 @@ const NOTES = [
  * its character count and advanced by that much; note 3 wrapped to two lines
  * while the guess said one, and note 4 printed on top of it. Letting the text
  * wrap and fixing the line height instead makes the block the same depth as
- * the specimen (ten lines, 4.1mm apart) without anyone having to predict
+ * the specimen (ten lines, 4.2mm apart) without anyone having to predict
  * where a line breaks.
  */
 function Notes({ top }: { top: number }) {
@@ -393,7 +454,7 @@ function Notes({ top }: { top: number }) {
       }}
     >
       {NOTES.map((note, i) => (
-        <div key={i} style={{ position: 'relative', paddingLeft: mm(3.9), lineHeight: '4.1mm' }}>
+        <div key={i} style={{ position: 'relative', paddingLeft: mm(3.9), lineHeight: '4.2mm' }}>
           <span style={{ position: 'absolute', left: 0, width: mm(3.3), textAlign: 'right' }}>
             {i + 1}.
           </span>

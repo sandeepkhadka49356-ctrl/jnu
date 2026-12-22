@@ -174,7 +174,7 @@ export function QrBlock({
       type: 'svg',
       margin: 0,
       errorCorrectionLevel: 'M',
-      color: { dark, light: '#ffffff' },
+      color: { dark, light: '#0000' },
     })
       .then((out) => {
         if (!cancelled) setSvg(out)

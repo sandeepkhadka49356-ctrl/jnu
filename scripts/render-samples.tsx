@@ -87,7 +87,7 @@ async function main() {
           type: 'svg',
           margin: 0,
           errorCorrectionLevel: 'M',
-          color: { dark: '#111111', light: '#ffffff' },
+          color: { dark: '#111111', light: '#0000' },
         })
       : Promise.resolve(null)
 
