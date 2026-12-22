@@ -47,7 +47,7 @@ export const SAMPLE_MARKS: StatementOfMarksDoc = {
   place: 'Jodhpur',
   verifyUrl:
     'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=JNU-SOM-7K3M-Q9XA-2BCD',
-  signatureUrl: '/images/brand/controller-signature.png',
+  signatureUrl: '/images/brand/signature-controller.png',
 }
 
 /** The final semester, which also carries the running-totals strip. */
@@ -91,8 +91,8 @@ export const SAMPLE_DEGREE: DegreeDoc = {
   dateOfIssue: '15/07/2020',
   establishmentLine:
     'The University has been established by the Jodhpur National University, Jodhpur Act, 2009 of Govt. of Rajasthan and is recognised as per Sec.2(f) of the U.G.C. Act,1956',
-  chancellorSignatureUrl: null,
-  viceChancellorSignatureUrl: null,
+  chancellorSignatureUrl: '/images/brand/signature-chancellor.png',
+  viceChancellorSignatureUrl: '/images/brand/signature-vice-chancellor.png',
 }
 
 export const SAMPLE_MIGRATION: MigrationDoc = {
@@ -102,7 +102,7 @@ export const SAMPLE_MIGRATION: MigrationDoc = {
   enrollmentNo: 'JNU-BCA-160926',
   place: 'Jodhpur',
   dated: '10-11-2019',
-  signatureUrl: '/images/brand/controller-signature.png',
+  signatureUrl: '/images/brand/signature-asst-registrar.png',
   signatory: 'Asstt. Registrar',
 }
 
@@ -117,7 +117,7 @@ export const SAMPLE_PROVISIONAL: ProvisionalDoc = {
   division: 'FIRST',
   place: 'Jodhpur',
   dated: '10-11-2019',
-  signatureUrl: '/images/brand/controller-signature.png',
+  signatureUrl: '/images/brand/signature-registrar.png',
   signatory: 'Registrar',
   notes: [
     'The printed degree of passing the examination will be issued to him/her later on.',

@@ -243,7 +243,7 @@ export async function buildMigration(documentId: string): Promise<MigrationDoc |
     enrollmentNo: row.enrollmentNo,
     place: exams.place || 'Jodhpur',
     dated: dashedDate(row.issuedOn),
-    signatureUrl: await mediaUrl(exams.signatureId, 640),
+    signatureUrl: await mediaUrl(exams.asstRegistrarSignatureId, 640),
     signatory: 'Asstt. Registrar',
   }
 }
@@ -271,7 +271,7 @@ export async function buildProvisional(documentId: string): Promise<ProvisionalD
     division: divisionWord(row.division),
     place: exams.place || 'Jodhpur',
     dated: dashedDate(row.issuedOn),
-    signatureUrl: await mediaUrl(exams.signatureId, 640),
+    signatureUrl: await mediaUrl(exams.registrarSignatureId, 640),
     signatory: 'Registrar',
     notes: PROVISIONAL_NOTES,
   }

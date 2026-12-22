@@ -41,7 +41,7 @@ export function MigrationCertificate({
           width: mm(74),
           height: mm(74),
           opacity: 0.17,
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: 'url(/images/brand/jnu-crest-maroon.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
@@ -63,7 +63,7 @@ export function MigrationCertificate({
           top: mm(30.4),
           width: mm(25.7),
           height: mm(25.7),
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: 'url(/images/brand/jnu-crest-maroon.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
@@ -122,7 +122,7 @@ export function MigrationCertificate({
           width: mm(26),
           height: mm(26),
           opacity: 0.45,
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: 'url(/images/brand/jnu-crest-green.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}

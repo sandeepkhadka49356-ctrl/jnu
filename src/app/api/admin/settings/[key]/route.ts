@@ -48,11 +48,15 @@ async function extras(key: SettingKey, value: unknown) {
       signatureId: string | null
       chancellorSignatureId: string | null
       viceChancellorSignatureId: string | null
+      registrarSignatureId: string | null
+      asstRegistrarSignatureId: string | null
     }
     return {
       signatureUrl: await mediaUrl(v.signatureId, 640),
       chancellorSignatureUrl: await mediaUrl(v.chancellorSignatureId, 640),
       viceChancellorSignatureUrl: await mediaUrl(v.viceChancellorSignatureId, 640),
+      registrarSignatureUrl: await mediaUrl(v.registrarSignatureId, 640),
+      asstRegistrarSignatureUrl: await mediaUrl(v.asstRegistrarSignatureId, 640),
     }
   }
   if (key === 'branding') {

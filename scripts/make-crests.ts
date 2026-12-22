@@ -1,7 +1,7 @@
 /**
- * Builds the violet crest the printed documents use, from the full-colour one.
+ * Builds the single-ink crests the printed documents use, from the colour one.
  *
- *   npx tsx --tsconfig tsconfig.scripts.json scripts/make-violet-crest.ts
+ *   npx tsx --tsconfig tsconfig.scripts.json scripts/make-crests.ts
  *
  * The university prints its documents in a single violet ink. The crest on
  * the specimen marks sheet is therefore not the colour logo — it is the same
@@ -35,27 +35,47 @@ import { statSync } from 'node:fs'
 import sharp from 'sharp'
 
 const SRC = 'public/images/brand/jnu-crest.png'
-const OUT = 'public/images/brand/jnu-crest-violet.png'
 
-/** Measured from the densest strokes of the specimen's title and crest ring. */
-const DARK: [number, number, number] = [56, 40, 128]
-/** The central disc. Radial sampling gave rgb(96,96,160); a flat read of the
- *  crest alone gave rgb(112,112,176). Both are the same tint under JPEG. */
-const MID: [number, number, number] = [104, 104, 170]
-const WHITE: [number, number, number] = [255, 255, 255]
+type Ink = [number, number, number]
+const WHITE: Ink = [255, 255, 255]
 
-/** Source clusters, each with the violet it becomes. */
-const CLUSTERS: { from: [number, number, number]; to: [number, number, number] }[] = [
+/**
+ * One crest per ink. The documents are each printed in a single colour and
+ * the crest follows, so the same artwork is reproduced four ways.
+ *
+ *   violet  the marks sheet. Measured off its title and crest ring.
+ *   maroon  the migration. Its crest reads rgb(130,51,46) at the ring.
+ *   navy    the provisional. rgb(24,59,81).
+ *   green   the seal on the migration and provisional, which is *not* the
+ *           document's own ink — both print a pale green stamp, rgb(192,223,191)
+ *           and rgb(187,223,197), over maroon and navy pages respectively.
+ *
+ * The mid tint is the central disc. For violet it was measured directly; for
+ * the others it is the same step toward white, which is 28.3% of the distance
+ * from the ink to white — the ratio the violet pair gives.
+ */
+const VARIANTS: { name: string; dark: Ink; mid: Ink }[] = [
+  { name: 'violet', dark: [56, 40, 128], mid: [104, 104, 170] },
+  { name: 'maroon', dark: [140, 44, 32], mid: [173, 104, 95] },
+  { name: 'navy', dark: [21, 52, 72], mid: [87, 109, 124] },
+  { name: 'green', dark: [60, 130, 75], mid: [115, 165, 126] },
+]
+
+/** Source clusters, each with the ink it becomes. */
+const clustersFor = (DARK: Ink, MID: Ink): { from: Ink; to: Ink }[] => [
   { from: [235, 235, 235], to: WHITE },   // paper and the lotus petals
   { from: [224, 192, 128], to: MID },     // the central disc
   { from: [160, 20, 20], to: DARK },      // the ring
   { from: [230, 120, 30], to: DARK },     // the rays
   { from: [20, 20, 20], to: DARK },       // the lamp, the lettering
   { from: [40, 140, 200], to: DARK },     // behind the lotus — see note below
-  { from: [150, 150, 150], to: [180, 176, 205] }, // mid greys, so edges do not jump
+  { from: [150, 150, 150], to: [
+    Math.round((DARK[0] + 255 * 2) / 3), Math.round((DARK[1] + 255 * 2) / 3), Math.round((DARK[2] + 255 * 2) / 3),
+  ] }, // mid greys, so edges do not jump
 ]
 
-async function main() {
+async function build(DARK: Ink, MID: Ink, OUT: string) {
+  const CLUSTERS = clustersFor(DARK, MID)
   const { data, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const { width, height, channels } = info
 
@@ -178,6 +198,12 @@ async function main() {
   for (const [c, n] of [...counts.entries()].sort((a, b) => b[1] - a[1])) {
     const { from, to } = CLUSTERS[c]
     console.log(`   rgb(${from.join(',')}) -> rgb(${to.join(',')})`.padEnd(46) + `${n} px`)
+  }
+}
+
+async function main() {
+  for (const v of VARIANTS) {
+    await build(v.dark, v.mid, `public/images/brand/jnu-crest-${v.name}.png`)
   }
 }
 

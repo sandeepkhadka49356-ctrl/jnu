@@ -689,6 +689,15 @@ export type Examinations = {
    */
   chancellorSignatureId: string | null
   viceChancellorSignatureId: string | null
+  /**
+   * The migration and provisional certificates are not signed by the
+   * Controller either: the specimens carry the Asstt. Registrar on the
+   * migration and the Registrar on the provisional. Until these existed
+   * every document printed the Controller's hand, which was wrong on three
+   * of the four. Null behaves as above — caption only, signed by hand.
+   */
+  registrarSignatureId: string | null
+  asstRegistrarSignatureId: string | null
   place: string
   centre: string
 }
@@ -698,6 +707,8 @@ export const DEFAULT_EXAMINATIONS: Examinations = {
   signatureId: null,
   chancellorSignatureId: null,
   viceChancellorSignatureId: null,
+  registrarSignatureId: null,
+  asstRegistrarSignatureId: null,
   place: 'Jodhpur, Rajasthan',
   centre: 'Main Campus',
 }
@@ -710,6 +721,8 @@ export function normaliseExaminations(v: unknown): Examinations {
     signatureId: safeId(o.signatureId),
     chancellorSignatureId: safeId(o.chancellorSignatureId),
     viceChancellorSignatureId: safeId(o.viceChancellorSignatureId),
+    registrarSignatureId: safeId(o.registrarSignatureId),
+    asstRegistrarSignatureId: safeId(o.asstRegistrarSignatureId),
     place: str(o.place, 80) || d.place,
     centre: str(o.centre, 80) || d.centre,
   }

@@ -54,6 +54,8 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string 
     if (exams.signatureId === id) uses.push("the Controller's signature")
     if (exams.chancellorSignatureId === id) uses.push("the Chancellor's signature")
     if (exams.viceChancellorSignatureId === id) uses.push("the Vice-Chancellor's signature")
+    if (exams.registrarSignatureId === id) uses.push("the Registrar's signature")
+    if (exams.asstRegistrarSignatureId === id) uses.push("the Asstt. Registrar's signature")
 
     if (uses.length) return fail(`In use by ${uses.join(', ')}. Remove it there first.`, 409)
 

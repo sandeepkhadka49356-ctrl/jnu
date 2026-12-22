@@ -61,7 +61,7 @@ export function ProvisionalCertificate({
           top: mm(27.5),
           width: mm(25.7),
           height: mm(25.7),
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: 'url(/images/brand/jnu-crest-navy.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
@@ -138,7 +138,7 @@ export function ProvisionalCertificate({
           width: mm(26),
           height: mm(26),
           opacity: 0.45,
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
+          backgroundImage: 'url(/images/brand/jnu-crest-green.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}

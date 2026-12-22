@@ -32,6 +32,8 @@ export default function ExaminationsPage() {
   const signatureUrl = (exams.extra.signatureUrl as string | null) ?? null
   const chancellorSignatureUrl = (exams.extra.chancellorSignatureUrl as string | null) ?? null
   const viceChancellorSignatureUrl = (exams.extra.viceChancellorSignatureUrl as string | null) ?? null
+  const registrarSignatureUrl = (exams.extra.registrarSignatureUrl as string | null) ?? null
+  const asstRegistrarSignatureUrl = (exams.extra.asstRegistrarSignatureUrl as string | null) ?? null
   const setField = (id: StationeryField, patch: Record<string, unknown>) =>
     layout.set('fields', { ...layout.value.fields, [id]: { ...layout.value.fields[id], ...patch } })
 
@@ -101,6 +103,22 @@ export default function ExaminationsPage() {
             height={64}
             onPick={(m) => exams.set('viceChancellorSignatureId', m.id)}
             onClear={() => exams.set('viceChancellorSignatureId', null)}
+          />
+          <ImageField
+            label="Registrar signature"
+            hint="Printed on the provisional certificate. Leave empty to print the caption only and sign by hand."
+            url={registrarSignatureUrl}
+            height={64}
+            onPick={(m) => exams.set('registrarSignatureId', m.id)}
+            onClear={() => exams.set('registrarSignatureId', null)}
+          />
+          <ImageField
+            label="Asstt. Registrar signature"
+            hint="Printed on the migration certificate. Leave empty to print the caption only and sign by hand."
+            url={asstRegistrarSignatureUrl}
+            height={64}
+            onPick={(m) => exams.set('asstRegistrarSignatureId', m.id)}
+            onClear={() => exams.set('asstRegistrarSignatureId', null)}
           />
         </div>
       </Card>
