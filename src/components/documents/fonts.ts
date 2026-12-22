@@ -86,3 +86,25 @@ export const docFontVars = [
   docDevanagari.variable,
   docScript.variable,
 ].join(' ')
+
+/**
+ * Mangal was tried for the Devanagari and rejected. Recording why, so nobody
+ * repeats the experiment.
+ *
+ * It is almost certainly the font the client's 2017 marks sheet was set in.
+ * Scaled to the same total ink, its three masthead words measure
+ * 26.45 / 25.33 / 54.06mm against the specimen's 27.11 / 24.70 / 54.03 —
+ * inside 0.7mm on each, where Noto Sans Devanagari and Nirmala UI are three
+ * millimetres out on two of the three. Driven from the stack it reproduced
+ * the line width exactly and every word inside 0.6mm.
+ *
+ * It still loses, on letterforms. Chrome does not form Mangal's द्य ligature:
+ * विश्वविद्यालय comes out as द with a visible halant and a separate य, in the
+ * default shaping and under every combination of akhn, cjct, pres and haln
+ * that was tried. The specimen has the stacked ligature, and so do Noto Sans
+ * Devanagari and Nirmala UI. The 2017 document was presumably shaped by
+ * Uniscribe, which did form it; HarfBuzz does not, for this legacy font.
+ *
+ * A wrong conjunct is a letterform error a reader sees. Three millimetres of
+ * word width is one a ruler finds. Noto keeps the conjunct, so Noto stays.
+ */
