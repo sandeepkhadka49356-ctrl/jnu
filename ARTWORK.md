@@ -1,6 +1,13 @@
 # Artwork specification — the four printed documents
 
-For whoever prepares the blank templates in Photoshop.
+For whoever prepares the blank templates. Figma is the better tool — its
+output is vector, so there is no resolution ceiling and the client ends up
+with the editable source they asked for — but the spec holds either way.
+
+Run `scripts/make-artwork-scaffold.ts` first: it writes an A4 SVG per document
+with the client's reference embedded as a backdrop to trace over, every region
+below drawn as a labelled guide, and a 10mm grid. Import it and work on a
+layer above.
 
 The four documents are currently drawn entirely in code: every border, heading,
 note and rule is laid out in React at measured millimetre positions. That was
@@ -131,11 +138,11 @@ as is the violet "Mr. / Ms." honorific.
 
 | Region | x | y | w | h |
 | --- | --- | --- | --- | --- |
-| Serial, top right | 150 | 9 | 44 | 6 |
-| Candidate name | 60 | 94 | 130 | 6 |
-| Father's name | 60 | 104 | 130 | 6 |
-| Enrolment number | 60 | 114 | 130 | 6 |
-| Dated | 45 | 145 | 50 | 6 |
+| Serial, top right | 162.5 | 18 | 25 | 5.5 |
+| Candidate name | 78 | 106.5 | 115 | 5 |
+| Father's name | 78 | 127 | 115 | 5 |
+| Enrolment number | 71 | 148 | 120 | 5 |
+| Dated | 50 | 234 | 45 | 5 |
 
 Labels and their dotted leaders are artwork. The values sit on the leaders.
 
@@ -143,17 +150,38 @@ Labels and their dotted leaders are artwork. The values sit on the leaders.
 
 | Region | x | y | w | h |
 | --- | --- | --- | --- | --- |
-| Serial, top right | 150 | 7 | 44 | 6 |
-| Roll number | 30 | 76.4 | 42 | 6 |
-| Candidate name | 55 | 91.2 | 139 | 6 |
-| Father's name | 55 | 105.1 | 139 | 6 |
-| Mother's name | 40 | 118.8 | 154 | 6 |
-| Programme | 60 | 132.1 | 134 | 6 |
-| Examination session | 60 | 146.4 | 134 | 6 |
-| Division | 70 | 160.8 | 110 | 6 |
-| Dated | 45 | 191.5 | 50 | 6 |
+| Serial, top right | 155 | 0.5 | 42 | 5 |
+| Roll number | 30 | 70 | 45 | 6 |
+| Candidate name | 55 | 87 | 139 | 6 |
+| Father's name | 55 | 102.5 | 139 | 6 |
+| Mother's name | 40 | 118 | 154 | 6 |
+| Programme | 60 | 133 | 134 | 6.5 |
+| Examination session | 60 | 149.5 | 134 | 6 |
+| Division | 70 | 165.5 | 110 | 6 |
+| Dated | 45 | 190.5 | 50 | 6 |
 
 The two notes at the foot are fixed wording and belong in the artwork.
+
+### These two disagree with the components, and the artwork wins
+
+The figures above are measured off the client's clean files. The migration
+and provisional components were built from the earlier photographs and do not
+match them:
+
+- the migration's date sits at **y=234.6mm**; the component puts it at 145
+- the provisional's rows are **15.9mm apart**; the component uses 14.1, an 11%
+  compression that accumulates down the page
+
+The clean files are the design, so they are what the artwork reproduces, and
+the two components get re-aligned to the finished artwork rather than the
+other way round. The marks sheet does not have this problem — its guides land
+on the client's file to within a few tenths of a millimetre, because it was
+measured from a scan that happened to be a true, uncropped A4.
+
+The degree is the one still unverified. Its fixed wording is set in the same
+dark script face as its variable values, so the two cannot be separated by
+measurement the way the others can. Treat its guides as approximate and check
+them by eye against the backdrop.
 
 ---
 
