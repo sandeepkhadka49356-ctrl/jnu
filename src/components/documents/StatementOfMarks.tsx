@@ -225,7 +225,7 @@ export function StatementOfMarks({
        * "Jodhpur" is back to about where it started: regular, not the bold
        * the bounding-box pass produced.
        */}
-      <DevanagariMasthead x={45.86} y={13.0} w={112.71} color={VIOLET} />
+      <DevanagariMasthead doc="marks" x={45.86} y={13.0} w={112.71} color={VIOLET} />
       <At
         x={10.0}
         y={24.57}

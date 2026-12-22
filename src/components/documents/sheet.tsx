@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { code128 } from '@/lib/documents/barcode'
 
-import { MASTHEAD_DEVA } from './masthead-deva'
+import { MASTHEAD_DEVA, type MastheadDoc } from './masthead-deva'
 
 /**
  * Shared furniture for the four printed university documents.
@@ -414,26 +414,30 @@ export function DottedField({
  * width it should occupy; the height follows the traced aspect.
  */
 export function DevanagariMasthead({
+  doc,
   x,
   y,
   w,
   color,
 }: {
+  /** Which document's outline: the four are not set at the same weight. */
+  doc: MastheadDoc
   x: number
   y: number
   w: number
   color: string
 }) {
-  const h = (w * MASTHEAD_DEVA.height) / MASTHEAD_DEVA.width
+  const art = MASTHEAD_DEVA[doc]
+  const h = (w * art.height) / art.width
   return (
     <svg
       role="img"
       aria-label="जोधपुर राष्ट्रीय विश्वविद्यालय"
-      viewBox={`0 0 ${MASTHEAD_DEVA.width} ${MASTHEAD_DEVA.height}`}
+      viewBox={`0 0 ${art.width} ${art.height}`}
       style={{ position: 'absolute', left: mm(x), top: mm(y), width: mm(w), height: mm(h) }}
     >
       <g fill={color} fillRule="evenodd">
-        {MASTHEAD_DEVA.paths.map((d, i) => (
+        {art.paths.map((d: string, i: number) => (
           <path key={i} d={d} />
         ))}
       </g>

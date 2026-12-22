@@ -74,7 +74,7 @@ export function ProvisionalCertificate({
        * masthead would make the sheet less consistent, not more. The glyphs
        * improve; the geometry waits for the layout to be re-derived whole.
        */}
-      <DevanagariMasthead x={45.5} y={25.22} w={146} color={NAVY} />
+      <DevanagariMasthead doc="provisional" x={45.5} y={25.22} w={146} color={NAVY} />
       <At x={46.5} y={42.5} w={144} align="center" size={34} font="serif" color={NAVY}>
         Jodhpur National University
       </At>

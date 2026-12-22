@@ -117,7 +117,7 @@ export function DegreeCertificate({
           backgroundPosition: 'center',
         }}
       />
-      <DevanagariMasthead x={51.11} y={1.85} w={149.08} color="#fff" />
+      <DevanagariMasthead doc="degree" x={51.11} y={1.85} w={149.08} color="#fff" />
       <At x={30} y={13.4} w={172} align="center" size={23} weight={700} font="sans" color="#fff">
         Jodhpur National University
       </At>
