@@ -1,7 +1,7 @@
 'use client'
 
 import type { ProvisionalDoc } from '@/lib/documents/types'
-import { At, DocumentSheet, DottedField, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
 
 /**
  * Provisional certificate, A4 portrait.
@@ -66,9 +66,15 @@ export function ProvisionalCertificate({
           backgroundRepeat: 'no-repeat',
         }}
       />
-      <At x={45.5} y={26.5} w={146} align="center" size={39} weight={700} font="deva" color={NAVY}>
-        जोधपुर राष्ट्रीय विश्वविद्यालय
-      </At>
+      {/*
+       * Kept at this document's own box, not at the 39.86 / 15.85 / 168.54
+       * measured off the client's file. The rest of this layout still comes
+       * from the earlier photograph and does not agree with that file — its
+       * rows are 15.9mm apart there against 14.1 here — so moving only the
+       * masthead would make the sheet less consistent, not more. The glyphs
+       * improve; the geometry waits for the layout to be re-derived whole.
+       */}
+      <DevanagariMasthead x={45.5} y={25.22} w={146} color={NAVY} />
       <At x={46.5} y={42.5} w={144} align="center" size={34} font="serif" color={NAVY}>
         Jodhpur National University
       </At>

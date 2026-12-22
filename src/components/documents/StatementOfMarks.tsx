@@ -1,7 +1,7 @@
 'use client'
 
 import type { StatementOfMarksDoc } from '@/lib/documents/types'
-import { A4, At, DocumentSheet, QrBlock, TiledWatermark, VerticalBarcode, mm } from './sheet'
+import { A4, At, DevanagariMasthead, DocumentSheet, QrBlock, TiledWatermark, VerticalBarcode, mm } from './sheet'
 
 /**
  * Statement of Marks, A4 portrait.
@@ -225,23 +225,7 @@ export function StatementOfMarks({
        * "Jodhpur" is back to about where it started: regular, not the bold
        * the bounding-box pass produced.
        */}
-      <At
-        x={10.0}
-        y={13.89}
-        w={184.6}
-        align="center"
-        size={33}
-        weight={400}
-        font="deva"
-        color={VIOLET}
-        style={{
-          WebkitTextStrokeWidth: '0.08mm',
-          WebkitTextStrokeColor: VIOLET,
-          paintOrder: 'stroke fill',
-        }}
-      >
-        जोधपुर राष्ट्रीय विश्वविद्यालय
-      </At>
+      <DevanagariMasthead x={45.86} y={13.0} w={112.71} color={VIOLET} />
       <At
         x={10.0}
         y={24.57}

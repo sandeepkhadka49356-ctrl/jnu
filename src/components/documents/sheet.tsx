@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 
 import { code128 } from '@/lib/documents/barcode'
 
+import { MASTHEAD_DEVA } from './masthead-deva'
+
 /**
  * Shared furniture for the four printed university documents.
  *
@@ -395,5 +397,46 @@ export function DottedField({
       </span>
       <span style={{ ...dots, flex: '1 1 auto' }} />
     </div>
+  )
+}
+
+/**
+ * The Devanagari masthead, drawn from the client's own outlines.
+ *
+ * Not set as text, because no available font is right. Mangal is what the
+ * specimens were set in and Chrome will not form its द्य ligature; Noto Sans
+ * Devanagari forms the ligature but puts the three words 11%, 1% and 4% off
+ * their true widths. Traced, the line matches the specimen exactly on width,
+ * on height and on stem weight — 1114µm, the same figure at the median and
+ * both quartiles — because the shapes are a copy rather than an imitation.
+ *
+ * See scripts/trace-devanagari.ts. Give the ink's left edge and top and the
+ * width it should occupy; the height follows the traced aspect.
+ */
+export function DevanagariMasthead({
+  x,
+  y,
+  w,
+  color,
+}: {
+  x: number
+  y: number
+  w: number
+  color: string
+}) {
+  const h = (w * MASTHEAD_DEVA.height) / MASTHEAD_DEVA.width
+  return (
+    <svg
+      role="img"
+      aria-label="जोधपुर राष्ट्रीय विश्वविद्यालय"
+      viewBox={`0 0 ${MASTHEAD_DEVA.width} ${MASTHEAD_DEVA.height}`}
+      style={{ position: 'absolute', left: mm(x), top: mm(y), width: mm(w), height: mm(h) }}
+    >
+      <g fill={color} fillRule="evenodd">
+        {MASTHEAD_DEVA.paths.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
+    </svg>
   )
 }

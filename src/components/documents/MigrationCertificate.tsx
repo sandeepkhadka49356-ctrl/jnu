@@ -1,7 +1,7 @@
 'use client'
 
 import type { MigrationDoc } from '@/lib/documents/types'
-import { At, DocumentSheet, DottedField, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
 
 /**
  * Migration certificate, A4 portrait.
@@ -68,9 +68,7 @@ export function MigrationCertificate({
           backgroundRepeat: 'no-repeat',
         }}
       />
-      <At x={41} y={26.3} w={153.4} align="center" size={41} weight={700} font="deva" color={MAROON}>
-        जोधपुर राष्ट्रीय विश्वविद्यालय
-      </At>
+      <DevanagariMasthead x={41} y={27.66} w={153.08} color={MAROON} />
       <At x={41} y={43.6} w={153.4} align="center" size={35.5} weight={700} font="serif" color={MAROON}>
         Jodhpur National University
       </At>

@@ -1,7 +1,7 @@
 'use client'
 
 import type { DegreeDoc } from '@/lib/documents/types'
-import { At, DocumentSheet, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, mm } from './sheet'
 
 /**
  * Degree / Diploma certificate, A4 portrait.
@@ -117,9 +117,7 @@ export function DegreeCertificate({
           backgroundPosition: 'center',
         }}
       />
-      <At x={30} y={2.6} w={172} align="center" size={25} weight={700} font="deva" color="#fff">
-        जोधपुर राष्ट्रीय विश्वविद्यालय
-      </At>
+      <DevanagariMasthead x={51.11} y={1.85} w={149.08} color="#fff" />
       <At x={30} y={13.4} w={172} align="center" size={23} weight={700} font="sans" color="#fff">
         Jodhpur National University
       </At>
