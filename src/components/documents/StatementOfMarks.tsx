@@ -38,7 +38,7 @@ const CREST = '/images/brand/jnu-crest-violet.png'
 const COL = {
   left: 11.1,
   /** Divider that creates the narrow Max/Min label cell, header rows only. */
-  label: 104,
+  label: 103.4,
   theory: 121.8,
   practical: 140.2,
   totalMax: 158.9,
@@ -49,8 +49,8 @@ const COL = {
 const ROW = {
   tableTop: 79.1,
   headA: 83.2,
-  headB: 87.3,
-  headC: 90.7,
+  headB: 86.7,
+  headC: 90.2,
   /** First data row baseline block. */
   dataTop: 90.7,
   dataHeight: 6.1,
@@ -69,7 +69,7 @@ function Rule({ x1, x2, y }: { x1: number; x2: number; y: number }) {
         left: mm(x1),
         top: mm(y),
         width: mm(x2 - x1),
-        height: '0.25mm',
+        height: '0.18mm',
         background: RULE,
       }}
     />
@@ -83,7 +83,7 @@ function VRule({ x, y1, y2 }: { x: number; y1: number; y2: number }) {
         position: 'absolute',
         left: mm(x),
         top: mm(y1),
-        width: '0.25mm',
+        width: '0.18mm',
         height: mm(y2 - y1),
         background: RULE,
       }}
@@ -92,15 +92,17 @@ function VRule({ x, y1, y2 }: { x: number; y1: number; y2: number }) {
 }
 
 /** A value centred inside one of the numeric columns. */
-function Cell({ from, to, y, children, weight }: {
+function Cell({ from, to, y, children, weight, size = 7.6 }: {
   from: number
   to: number
   y: number
   children: React.ReactNode
   weight?: 400 | 700
+  /** The specimen sets the numeric cells at 7.6pt and the headings at 7.8. */
+  size?: number
 }) {
   return (
-    <At x={from} y={y} w={to - from} align="center" size={8.5} weight={weight}>
+    <At x={from} y={y} w={to - from} align="center" size={size} weight={weight}>
       {children}
     </At>
   )
@@ -120,7 +122,7 @@ export function StatementOfMarks({
   // The running-totals strip pushes the footnotes down the page.
   const summaryTop = ROW.tableBottom + 3.5
   const summaryHeight = 13
-  const notesTop = summary ? summaryTop + summaryHeight + 6.6 : ROW.tableBottom + 6.6
+  const notesTop = summary ? summaryTop + summaryHeight + 6.45 : ROW.tableBottom + 6.45
 
   return (
     <DocumentSheet kind="marks" className={className}>
@@ -145,17 +147,30 @@ export function StatementOfMarks({
         rowGap={4.46}
       />
 
-      {/* Embossed seal. Sits above the watermark and below the data, as on
-          the samples, where the table reads straight through it. */}
+      {/*
+       * Embossed seal. Sits above the watermark and below the data, as on
+       * the samples, where the table reads straight through it.
+       *
+       * Box measured from the disc, not guessed: on the scan the violet ring
+       * spans x 64.9→140.8 and y 131.1→207.4mm, a 76.1mm disc centred on
+       * 102.8, 169.3. The artwork carries transparent margins and is laid in
+       * with background-size: contain, so the box has to be 78.8mm for the
+       * disc inside it to come out at 76.1. The earlier 73mm box at 71.5,
+       * 131.5 put the disc 4.9mm right, 2.0mm high and 7% small.
+       *
+       * Opacity is set by mean blue-minus-red over the disc, which ignores
+       * the black text and grey watermark crossing it: 16.25 on the scan
+       * against 15.00 at opacity 0.33.
+       */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(71.5),
-          top: mm(131.5),
-          width: mm(73),
-          height: mm(73),
-          opacity: 0.33,
+          left: mm(63.7),
+          top: mm(130.6),
+          width: mm(78.8),
+          height: mm(78.8),
+          opacity: 0.36,
           backgroundImage: `url(${CREST})`,
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
@@ -164,17 +179,22 @@ export function StatementOfMarks({
 
       {/* ---------------------------------------------------------- header */}
       {/*
+       * Regular, not bold. The specimen's `S.NO. 219035` integrates to 368
+       * units of ink; Arimo 400 at this size gives 384 for the same string
+       * and Arimo 700 gives 582. 9.8pt is right either way — the string
+       * measures 21.54mm in both — so the weight was the whole defect.
+       *
        * The box is wider than the specimen's, and deliberately. The original
        * prints a six-digit S.No.; this prints the full serial, which is 22
-       * characters, and `JNU-SOM-WWWW-WWWW-WWWW` measures 68.8mm against the
-       * 55.7mm the specimen allows. Measured, not guessed: the widest glyph
-       * in SERIAL_ALPHABET is W, and two of the sample serials already
-       * overflowed. Nothing else sits on this row until the university name
-       * at y=15, so the field grows leftwards; it is right-aligned, so a
-       * short serial still ends exactly where the specimen's does and the
-       * usual case looks unchanged.
+       * characters, and `JNU-SOM-WWWW-WWWW-WWWW` measures 68.33mm at this
+       * weight against the 55.7mm the specimen allows. Measured, not
+       * guessed: the widest glyph in SERIAL_ALPHABET is W, and two of the
+       * sample serials already overflowed. Nothing else sits on this row
+       * until the university name at y=15, so the field grows leftwards; it
+       * is right-aligned, so a short serial still ends exactly where the
+       * specimen's does and the usual case looks unchanged.
        */}
-      <At x={118} y={7.3} w={76.8} align="right" size={9.8} weight={700}>
+      <At x={118} y={7.1} w={77} align="right" size={9.8} weight={400}>
         {`S.NO. ${doc.serialNo}`}
       </At>
 
@@ -298,17 +318,22 @@ export function StatementOfMarks({
         return (
           <div key={leftLabel}>
             <At x={12} y={y} size={7.75}>{leftLabel}</At>
-            <At x={43} y={y} size={7.75}>{leftValue}</At>
-            <At x={136} y={y} size={7.75}>{rightLabel}</At>
-            <At x={166.2} y={y} size={7.75}>{rightValue}</At>
+            <At x={42.5} y={y} size={7.75}>{leftValue}</At>
+            <At x={134.9} y={y} size={7.75}>{rightLabel}</At>
+            <At x={165.85} y={y} size={7.75}>{rightValue}</At>
           </div>
         )
       })}
 
       {/* ------------------------------------------------------ marks table */}
       <Rule x1={COL.left} x2={COL.right} y={ROW.tableTop} />
-      <Rule x1={COL.left} x2={COL.right} y={ROW.headA} />
-      <Rule x1={COL.label} x2={COL.right} y={ROW.headB} />
+      {/*
+       * headA starts at the Max/Min divider, not at the table's left edge:
+       * the specimen draws no rule under "Paper Name". headB stops at
+       * totalMax, because the TOTAL Max/MO cells have no Min row.
+       */}
+      <Rule x1={COL.label} x2={COL.right} y={ROW.headA} />
+      <Rule x1={COL.label} x2={COL.totalMax} y={ROW.headB} />
       <Rule x1={COL.left} x2={COL.right} y={ROW.headC} />
       <Rule x1={COL.left} x2={COL.right} y={ROW.totalTop} />
       <Rule x1={COL.left} x2={COL.right} y={ROW.remarkTop} />
@@ -322,49 +347,56 @@ export function StatementOfMarks({
       <VRule x={COL.totalMo} y1={ROW.headA} y2={ROW.remarkTop} />
       <VRule x={COL.right} y1={ROW.tableTop} y2={ROW.tableBottom} />
 
-      <At x={COL.left} y={ROW.tableTop + 1.1} w={COL.label - COL.left} align="center" size={8.5}>
+      <At x={COL.left - 0.45} y={ROW.tableTop + 0.89} w={COL.label - COL.left} align="center" size={7.8}>
         Paper Name
       </At>
-      <Cell from={COL.theory} to={COL.practical} y={ROW.tableTop + 1.1}>THEORY</Cell>
-      <Cell from={COL.practical} to={COL.totalMax} y={ROW.tableTop + 1.1}>PRACTICAL</Cell>
-      <Cell from={COL.totalMax} to={COL.right} y={ROW.tableTop + 1.1}>TOTAL</Cell>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.tableTop + 0.89} size={7.8}>THEORY</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.tableTop + 0.89} size={7.8}>PRACTICAL</Cell>
+      <Cell from={COL.totalMax} to={COL.right} y={ROW.tableTop + 0.89} size={7.8}>TOTAL</Cell>
 
-      <At x={COL.label + 1.5} y={ROW.headA + 0.5} size={7}>Max</At>
-      <Cell from={COL.theory} to={COL.practical} y={ROW.headA + 0.5}>{doc.theoryMax}</Cell>
-      <Cell from={COL.practical} to={COL.totalMax} y={ROW.headA + 0.5}>{doc.practicalMax}</Cell>
-      <Cell from={COL.totalMax} to={COL.totalMo} y={ROW.headA + 0.5}>Max</Cell>
-      <Cell from={COL.totalMo} to={COL.right} y={ROW.headA + 0.5}>MO</Cell>
+      {/*
+        * 5.9pt. This band is the smallest type on the sheet and we had it at
+        * 7pt for the labels and 8.5 for the values — "100" measured 25px
+        * against the specimen's 18. Baselines land on 85.90 and 89.40mm.
+        */}
+      <At x={COL.label + 0.6} y={83.98} size={5.9}>Max</At>
+      <Cell from={COL.theory} to={COL.practical} y={83.98} size={5.9}>{doc.theoryMax}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={83.98} size={5.9}>{doc.practicalMax}</Cell>
+      <Cell from={COL.totalMax} to={COL.totalMo} y={83.98} size={5.9}>Max</Cell>
+      <Cell from={COL.totalMo} to={COL.right} y={83.98} size={5.9}>MO</Cell>
 
-      <At x={COL.label + 1.5} y={ROW.headB + 0.4} size={7}>Min</At>
-      <Cell from={COL.theory} to={COL.practical} y={ROW.headB + 0.4}>{doc.theoryMin}</Cell>
-      <Cell from={COL.practical} to={COL.totalMax} y={ROW.headB + 0.4}>{doc.practicalMin}</Cell>
+      <At x={COL.label + 0.6} y={87.48} size={5.9}>Min</At>
+      <Cell from={COL.theory} to={COL.practical} y={87.48} size={5.9}>{doc.theoryMin}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={87.48} size={5.9}>{doc.practicalMin}</Cell>
 
       {doc.papers.map((paper, i) => {
-        const y = ROW.dataTop + 1.8 + i * ROW.dataHeight
+        const y = ROW.dataTop + 1.4 + i * ROW.dataHeight
         return (
           <div key={`${paper.code}-${i}`}>
-            <At x={14.6} y={y} size={8.5}>{paper.code}</At>
-            <At x={28.4} y={y} size={8.5}>{paper.name}</At>
-            <Cell from={COL.theory} to={COL.practical} y={y}>
+            <At x={14.1} y={y} size={8.1}>{paper.code}</At>
+            <At x={27.05} y={y} size={8.1}>{paper.name}</At>
+            {/* The numerics are smaller than the names, so they sit 0.17mm lower
+                to share a baseline with them. */}
+            <Cell from={COL.theory} to={COL.practical} y={y + 0.17}>
               {paper.theory === null ? 'N/A' : paper.theory}
             </Cell>
-            <Cell from={COL.practical} to={COL.totalMax} y={y}>
+            <Cell from={COL.practical} to={COL.totalMax} y={y + 0.17}>
               {paper.practical === null ? 'N/A' : paper.practical}
             </Cell>
-            <Cell from={COL.totalMax} to={COL.totalMo} y={y}>{paper.totalMax}</Cell>
-            <Cell from={COL.totalMo} to={COL.right} y={y}>{paper.totalObtained}</Cell>
+            <Cell from={COL.totalMax} to={COL.totalMo} y={y + 0.17}>{paper.totalMax}</Cell>
+            <Cell from={COL.totalMo} to={COL.right} y={y + 0.17}>{paper.totalObtained}</Cell>
           </div>
         )
       })}
 
-      <At x={13} y={ROW.totalTop + 1.3} size={8.5}>Total</At>
-      <Cell from={COL.theory} to={COL.practical} y={ROW.totalTop + 1.3}>{doc.totals.theory}</Cell>
-      <Cell from={COL.practical} to={COL.totalMax} y={ROW.totalTop + 1.3}>{doc.totals.practical}</Cell>
-      <Cell from={COL.totalMax} to={COL.totalMo} y={ROW.totalTop + 1.3}>{doc.totals.max}</Cell>
-      <Cell from={COL.totalMo} to={COL.right} y={ROW.totalTop + 1.3}>{doc.totals.obtained}</Cell>
+      <At x={11.85} y={ROW.totalTop + 0.96} size={7.7}>Total</At>
+      <Cell from={COL.theory} to={COL.practical} y={ROW.totalTop + 0.95}>{doc.totals.theory}</Cell>
+      <Cell from={COL.practical} to={COL.totalMax} y={ROW.totalTop + 0.95}>{doc.totals.practical}</Cell>
+      <Cell from={COL.totalMax} to={COL.totalMo} y={ROW.totalTop + 0.95}>{doc.totals.max}</Cell>
+      <Cell from={COL.totalMo} to={COL.right} y={ROW.totalTop + 0.95}>{doc.totals.obtained}</Cell>
 
-      <At x={13} y={ROW.remarkTop + 1.2} size={8.5}>Remark</At>
-      <At x={104.2} y={ROW.remarkTop + 1.2} size={8.5}>{doc.remark}</At>
+      <At x={11.85} y={ROW.remarkTop + 0.72} size={7.9}>Remark</At>
+      <At x={104.1} y={ROW.remarkTop + 0.79} size={7.7}>{doc.remark}</At>
 
       {/* ------------------------------------- running totals, final sheet */}
       {summary ? <SummaryStrip summary={summary} top={summaryTop} height={summaryHeight} /> : null}
@@ -404,10 +436,10 @@ export function StatementOfMarks({
           }}
         />
       ) : null}
-      <At x={140} y={225.56} w={55.7} align="right" size={9.8}>Controller of Examination</At>
+      <At x={140} y={225.56} w={55.15} align="right" size={9.8}>Controller of Examination</At>
 
       <At x={11.9} y={225.74} size={7.8}>{`Issued on: ${doc.issuedOn}`}</At>
-      <At x={11.7} y={231.3} size={8.5}>{doc.place}</At>
+      <At x={11.8} y={230.5} size={9.8}>{doc.place}</At>
     </DocumentSheet>
   )
 }
@@ -477,7 +509,7 @@ function SummaryStrip({
 const NOTES = [
   'Marks written with in against a paper denote failure in that paper, marks with underline denote failure in that part of paper.',
   'Application for scrutiny of marks and /or re-evaluation of answer books as permissible under the rules should be made to the Registrar on the prescribed form along with requisite fee within 15 days from the date of issue of the marks sheet.',
-  'Answer books are not subjected to any inspection or production before any external or internal agency except at the instance of the chancellor',
+  'Answer books are not subjected to any inspection or production before any external or internal agency except at the instance\nof the chancellor',
   'If any error in the result or the marks sheet is detected after declaration of the result or the issue of the marks sheet , the university reserves the right to correct the same.',
   'All court cases are subject to the jurisdiction of the University Headquarters only i.e.  Jodhpur',
   'For detailed instructions candidates are advised to see Rules, Regulations and Ordinance of the University.',
@@ -492,8 +524,15 @@ const NOTES = [
  * its character count and advanced by that much; note 3 wrapped to two lines
  * while the guess said one, and note 4 printed on top of it. Letting the text
  * wrap and fixing the line height instead makes the block the same depth as
- * the specimen (ten lines, 4.2mm apart) without anyone having to predict
+ * the specimen (ten lines, 4.147mm apart) without anyone having to predict
  * where a line breaks.
+ *
+ * Three details come straight off the scan. Notes 1-4 indent to 4.75mm and
+ * notes 5 onwards to 5.45mm — the specimen is not consistent and neither is
+ * this. And note 3 breaks after "instance",
+ * which the natural wrap does not do at this width, so the string carries a
+ * newline and the text renders with pre-wrap; that also preserves the double
+ * space in note 5's "i.e.  Jodhpur", which the specimen shows.
  */
 function Notes({ top }: { top: number }) {
   return (
@@ -512,11 +551,18 @@ function Notes({ top }: { top: number }) {
       }}
     >
       {NOTES.map((note, i) => (
-        <div key={i} style={{ position: 'relative', paddingLeft: mm(3.9), lineHeight: '4.2mm' }}>
+        <div
+          key={i}
+          style={{
+            position: 'relative',
+            paddingLeft: mm(i < 4 ? 4.75 : 5.45),
+            lineHeight: '4.15mm',
+          }}
+        >
           <span style={{ position: 'absolute', left: 0, width: mm(3.3), textAlign: 'right' }}>
             {i + 1}.
           </span>
-          {note}
+          <span style={{ whiteSpace: 'pre-wrap' }}>{note}</span>
         </div>
       ))}
     </div>

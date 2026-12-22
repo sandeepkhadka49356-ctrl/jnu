@@ -414,6 +414,32 @@ export function DottedField({
  * See scripts/trace-devanagari.ts. Give the ink's left edge and top and the
  * width it should occupy; the height follows the traced aspect.
  */
+/**
+ * Pen width added to the traced Devanagari outlines, in viewBox units.
+ *
+ * The trace was calibrated while every counter was still filling solid (see
+ * the note inside the component), so its stroke weight was tuned against the
+ * wrong total. With the counters open the masthead measures one scan pixel
+ * thin: the shirorekha integrates to 928µm against the specimen's 1114µm, at
+ * the same peak density, so it is width and not ink. At 1217 units across
+ * 112.71mm a unit is 0.0926mm, and 186µm of missing width is 2.0 units.
+ *
+ * Stroking rather than re-tracing because the client's source scans are no
+ * longer on disk. Stroke follows the counter subpaths too, which is right:
+ * a heavier pen thickens the strokes and shrinks the holes together.
+ *
+ * One constant serves all four documents even though a unit is a different
+ * number of millimetres in each (185µm on the marks sheet, 139µm on the
+ * provisional), and that is not an oversight. A viewBox unit is half a
+ * source-scan pixel: the marks band is 607px wide at 5.386px/mm and traces
+ * to 1217 units, because the tracer supersamples at SS=2. Every masthead
+ * was eroded by ERODE=1 at that same SS, so each lost one source pixel of
+ * width — two units — whatever its scan's resolution. The deficit is
+ * constant in units, so the correction is too, and the millimetres differ
+ * only because the four scans do. Do not "fix" this into a mm value.
+ */
+const DEVA_STROKE = 2.0
+
 export function DevanagariMasthead({
   doc,
   x,
@@ -437,11 +463,26 @@ export function DevanagariMasthead({
       viewBox={`0 0 ${art.width} ${art.height}`}
       style={{ position: 'absolute', left: mm(x), top: mm(y), width: mm(w), height: mm(h) }}
     >
-      <g fill={color} fillRule="evenodd">
-        {art.paths.map((d: string, i: number) => (
-          <path key={i} d={d} />
-        ))}
-      </g>
+      {/*
+       * One path, not one per loop.
+       *
+       * The tracer emits every contour separately: 16 loops for the marks
+       * sheet, of which 5 are outer and 11 are counters — the holes inside
+       * ध, श्व, द्या and the rest. evenodd only cancels a hole against the
+       * shape enclosing it when both are subpaths of the same `d`, so drawn
+       * as 16 sibling <path> elements each hole filled solid and the
+       * masthead came out as blobs. Joining them into one `d` is what makes
+       * the rule apply. Every emitted loop is a single closed subpath
+       * ending in Z, so a bare join is safe.
+       */}
+      <path
+        fill={color}
+        fillRule="evenodd"
+        stroke={color}
+        strokeWidth={DEVA_STROKE}
+        strokeLinejoin="round"
+        d={art.paths.join('')}
+      />
     </svg>
   )
 }
