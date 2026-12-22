@@ -200,27 +200,80 @@ export function StatementOfMarks({
       />
 
       {/*
-       * Sizes and weights are calibrated against the client's marks sheet,
-       * not chosen. Canvas ink metrics were swept over 8–40pt at each weight
-       * and scored against the ink box measured off the scan:
+       * The masthead, calibrated on stroke weight as well as size.
        *
-       *   Devanagari  30pt/700   w111.9 h12.44  vs real w112.71 h12.07
-       *   English     26pt/400   w104.4 h 9.00  vs real w103.79 h 9.28
-       *   Jodhpur     12.75pt/700 w16.5 h 4.23  vs real w 16.53 h 4.27
+       * An earlier pass matched only the ink bounding box, which does not
+       * identify a setting: bold at a smaller size fills the same box as
+       * regular at a larger one. It picked bold Devanagari and a regular
+       * title, and the specimen is the other way round. Measuring stem width
+       * — the median run of ink across a row — separates them. The scan does
+       * not need a blur allowance: its table rules measure 186µm, exactly as
+       * ours do, so the two images are directly comparable.
        *
-       * The two serif lines had their weights the wrong way round. The title
-       * is regular, which is why it is a quarter taller than the old bold
-       * setting at the same measured width — bold is wider per em, so
-       * matching the width had forced the size down. "Jodhpur" is the bold
-       * one, and smaller than it looked.
+       *   specimen   Devanagari 1114µm   title 1114µm   Jodhpur 557µm
+       *   before     Devanagari 1485µm   title  743µm   Jodhpur 743µm
+       *
+       * Devanagari at 33pt regular gives w112.88 against the specimen's
+       * 112.71 and a 1114µm stem — bold is 1671µm at any size that fits.
+       *
+       * The title needs a weight Tinos does not have. 700 at the right width
+       * is 1300µm and too short; 400 is 743µm. An outline stroke of 0.25mm
+       * on the 400 lands the stem on 1114µm and the cap height on 6.56mm
+       * against the specimen's 6.68, keeping the width at 104.53 against
+       * 103.79. Same colour as the fill, so it reads as weight, not outline.
+       *
+       * "Jodhpur" is back to about where it started: regular, not the bold
+       * the bounding-box pass produced.
        */}
-      <At x={10.0} y={13.89} w={184.6} align="center" size={30} weight={700} font="deva" color={VIOLET}>
+      <At
+        x={10.0}
+        y={13.89}
+        w={184.6}
+        align="center"
+        size={33}
+        weight={400}
+        font="deva"
+        color={VIOLET}
+        style={{
+          WebkitTextStrokeWidth: '0.08mm',
+          WebkitTextStrokeColor: VIOLET,
+          paintOrder: 'stroke fill',
+        }}
+      >
         जोधपुर राष्ट्रीय विश्वविद्यालय
       </At>
-      <At x={10.0} y={24.57} w={184.6} align="center" size={26} weight={400} font="serif" color={VIOLET}>
+      <At
+        x={10.0}
+        y={24.57}
+        w={184.6}
+        align="center"
+        size={25.75}
+        weight={400}
+        font="serif"
+        color={VIOLET}
+        style={{
+          WebkitTextStrokeWidth: '0.25mm',
+          WebkitTextStrokeColor: VIOLET,
+          paintOrder: 'stroke fill',
+        }}
+      >
         Jodhpur National University
       </At>
-      <At x={10.0} y={34.42} w={184.6} align="center" size={12.75} weight={700} font="serif" color={VIOLET}>
+      <At
+        x={10.0}
+        y={34.42}
+        w={184.6}
+        align="center"
+        size={14.75}
+        weight={400}
+        font="serif"
+        color={VIOLET}
+        style={{
+          WebkitTextStrokeWidth: '0.1mm',
+          WebkitTextStrokeColor: VIOLET,
+          paintOrder: 'stroke fill',
+        }}
+      >
         Jodhpur
       </At>
 
