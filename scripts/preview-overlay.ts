@@ -60,12 +60,15 @@ export const FONT_CSS = `
 @font-face { font-family: 'DocSerif'; src: url('fonts/tinos-bold.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: block; }
 @font-face { font-family: 'DocSerif'; src: url('fonts/tinos-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: block; }
 @font-face { font-family: 'DocSerif'; src: url('fonts/tinos-bolditalic.woff2') format('woff2'); font-weight: 700; font-style: italic; font-display: block; }
+@font-face { font-family: 'DocTitle'; src: url('fonts/ebgaramond-regular.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'DocTitle'; src: url('fonts/ebgaramond-bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'DocDeva'; src: url('fonts/notosansdevanagari.woff2') format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'DocDeva'; src: url('fonts/notosansdevanagari-bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'DocScript'; src: url('fonts/Z003-MediumItalic.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: block; }
 :root {
   --doc-sans: 'DocSans', Arial, Helvetica, sans-serif;
   --doc-serif: 'DocSerif', 'Times New Roman', Times, serif;
+  --doc-title: 'DocTitle', 'EB Garamond', Garamond, Constantia, serif;
   --doc-deva: 'DocDeva', 'Nirmala UI', sans-serif;
   --doc-script: 'DocScript', 'Monotype Corsiva', cursive;
 }

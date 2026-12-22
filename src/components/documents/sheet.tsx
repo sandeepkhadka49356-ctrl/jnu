@@ -53,7 +53,7 @@ export function At({
   /** Point size, as a document is specified in points. */
   size?: number
   weight?: 400 | 700
-  font?: 'sans' | 'serif' | 'deva' | 'script'
+  font?: 'sans' | 'serif' | 'title' | 'deva' | 'script'
   color?: string
   letterSpacing?: number
   lineHeight?: number
@@ -63,6 +63,7 @@ export function At({
   const families: Record<string, string> = {
     sans: 'var(--doc-sans)',
     serif: 'var(--doc-serif)',
+    title: 'var(--doc-title)',
     deva: 'var(--doc-deva)',
     script: 'var(--doc-script)',
   }
@@ -132,7 +133,7 @@ export function TiledWatermark({
             left: mm(i % 2 === 0 ? -34 : -62),
             width: mm(A4.width + 80),
             whiteSpace: 'nowrap',
-            fontFamily: 'var(--doc-serif)',
+            fontFamily: 'var(--doc-title)',
             fontSize: `${size}pt`,
             color,
             letterSpacing: '0.18mm',

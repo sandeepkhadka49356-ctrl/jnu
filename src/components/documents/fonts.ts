@@ -62,6 +62,36 @@ export const docSerif = localFont({
   fallback: ['Times New Roman', 'Times', 'serif'],
 })
 
+/**
+ * The masthead title face.
+ *
+ * Not Times. The client's marks sheet sets "Jodhpur National University" in a
+ * face whose capital J hooks well below the baseline — measured on the scan,
+ * 1.86mm below a cap height of about 6mm. Tinos, Times New Roman and every
+ * other Times clone tested (Nimbus Roman included) descend 0.0–0.2mm, so the
+ * J was visibly wrong however the weight was tuned, and the client said so.
+ *
+ * Sixteen free serifs and eight Windows serifs were measured the same way:
+ * each set to the title's true width of 103.8mm, then the J's drop below the
+ * baseline read off the raster. EB Garamond lands on 1.86mm exactly, and its
+ * x-height/cap ratio is 0.625 against the specimen's 0.629. Crimson Pro also
+ * hits 1.86mm but its x-height ratio is 0.741, far too large. Constantia
+ * matches on both counts and is probably what the 2017 Word document used,
+ * but it is a Windows system font and cannot be redistributed.
+ *
+ * Only the masthead and the watermark use this. The body text measures as
+ * Times and keeps Tinos.
+ */
+export const docTitle = localFont({
+  src: [
+    { path: './fonts/ebgaramond-regular.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/ebgaramond-bold.woff2', weight: '700', style: 'normal' },
+  ],
+  display: 'block',
+  variable: '--doc-title',
+  fallback: ['EB Garamond', 'Garamond', 'Constantia', 'serif'],
+})
+
 export const docDevanagari = localFont({
   src: [
     { path: './fonts/notosansdevanagari.woff2', weight: '400', style: 'normal' },
@@ -83,6 +113,7 @@ export const docScript = localFont({
 export const docFontVars = [
   docSans.variable,
   docSerif.variable,
+  docTitle.variable,
   docDevanagari.variable,
   docScript.variable,
 ].join(' ')

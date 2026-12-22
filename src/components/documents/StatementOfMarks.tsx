@@ -141,7 +141,7 @@ export function StatementOfMarks({
         text="Jodhpur National University"
         color="rgb(177,179,185)"
         opacity={1}
-        size={8.15}
+        size={8.37}
         rowGap={4.46}
       />
 
@@ -216,27 +216,41 @@ export function StatementOfMarks({
        * Devanagari at 33pt regular gives w112.88 against the specimen's
        * 112.71 and a 1114µm stem — bold is 1671µm at any size that fits.
        *
-       * The title needs a weight Tinos does not have. 700 at the right width
-       * is 1300µm and too short; 400 is 743µm. An outline stroke of 0.25mm
-       * on the 400 lands the stem on 1114µm and the cap height on 6.56mm
-       * against the specimen's 6.68, keeping the width at 104.53 against
-       * 103.79. Same colour as the fill, so it reads as weight, not outline.
+       * The title is EB Garamond, not Tinos — see fonts.ts. Times clones put
+       * the capital J on the baseline; the specimen's hooks 1.86mm below it,
+       * and the client could see that even when the weight was right.
        *
-       * "Jodhpur" is back to about where it started: regular, not the bold
-       * the bounding-box pass produced.
+       * The title needs a weight neither face has as a cut. 400 alone is 9.1%
+       * under the specimen's ink; an outline stroke in the fill colour fills
+       * the gap, and 0.19mm was read off a four-point sweep (0.14 → -6.2%,
+       * 0.17 → -2.6%, 0.20 → +1.1%, 0.23 → +4.6%). Measured by ink coverage
+       * over the title's box, not stroke run-length: at 5.39px/mm one pixel
+       * is 186µm, so a run-length reading cannot see a sub-pixel error, and
+       * an earlier pass calling the stroke "exactly 1114µm" was reading the
+       * scan's resolution rather than the setting.
+       *
+       * Size and y are both consequences of the face. 26.58 puts the ink at
+       * 103.9mm against the specimen's 103.8; the baseline moved 0.36mm when
+       * the font changed, because EB Garamond's ascent is not Tinos's, so y
+       * came back from 24.57 to 24.21. The same correction is applied to the
+       * migration and provisional mastheads, which have no uncropped scan to
+       * check against and are therefore pinned to the position they already
+       * held rather than re-derived.
+       *
+       * "Jodhpur" is regular, not the bold the bounding-box pass produced.
        */}
       <DevanagariMasthead doc="marks" x={45.86} y={13.0} w={112.71} color={VIOLET} />
       <At
         x={10.0}
-        y={24.57}
+        y={24.21}
         w={184.6}
         align="center"
-        size={25.75}
+        size={26.58}
         weight={400}
-        font="serif"
+        font="title"
         color={VIOLET}
         style={{
-          WebkitTextStrokeWidth: '0.25mm',
+          WebkitTextStrokeWidth: '0.19mm',
           WebkitTextStrokeColor: VIOLET,
           paintOrder: 'stroke fill',
         }}
@@ -245,12 +259,12 @@ export function StatementOfMarks({
       </At>
       <At
         x={10.0}
-        y={34.42}
+        y={33.87}
         w={184.6}
         align="center"
-        size={14.75}
+        size={15.15}
         weight={400}
-        font="serif"
+        font="title"
         color={VIOLET}
         style={{
           WebkitTextStrokeWidth: '0.1mm',
@@ -283,10 +297,10 @@ export function StatementOfMarks({
         const y = 65.28 + i * 5.2
         return (
           <div key={leftLabel}>
-            <At x={12} y={y} size={8}>{leftLabel}</At>
-            <At x={43} y={y} size={8}>{leftValue}</At>
-            <At x={136} y={y} size={8}>{rightLabel}</At>
-            <At x={166.2} y={y} size={8}>{rightValue}</At>
+            <At x={12} y={y} size={7.75}>{leftLabel}</At>
+            <At x={43} y={y} size={7.75}>{leftValue}</At>
+            <At x={136} y={y} size={7.75}>{rightLabel}</At>
+            <At x={166.2} y={y} size={7.75}>{rightValue}</At>
           </div>
         )
       })}

@@ -69,7 +69,7 @@ export function MigrationCertificate({
         }}
       />
       <DevanagariMasthead doc="migration" x={41} y={27.66} w={153.08} color={MAROON} />
-      <At x={41} y={43.6} w={153.4} align="center" size={35.5} weight={700} font="serif" color={MAROON}>
+      <At x={41} y={43.05} w={153.4} align="center" size={36.37} weight={700} font="title" color={MAROON}>
         Jodhpur National University
       </At>
 
