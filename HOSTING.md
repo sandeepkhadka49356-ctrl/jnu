@@ -623,7 +623,7 @@ reverse_proxy localhost:3000 {
     @err status 4xx 5xx
     handle_response @err {
         route {
-            header Cache-Control "no-store"
+            header >Cache-Control "no-store"
             copy_response
         }
     }
@@ -631,10 +631,20 @@ reverse_proxy localhost:3000 {
 ```
 
 Real assets keep their thirty days; nothing with a 4xx or 5xx status can be
-cached by anybody. `route` is not decoration -- Caddy sorts directives into
-its own canonical order inside a block, and without it `copy_response` can
-run before the header is set, which fails silently and looks like the change
-did nothing.
+cached by anybody. Two details here are load-bearing rather than stylistic, and both were
+established by running the variants against the real backend on a spare
+port, not by reading the manual:
+
+- **`route`** forces the written order. Caddy sorts directives into its own
+  canonical order inside a block, and without it `copy_response` can run
+  before the header is set -- which fails silently and looks exactly like a
+  change that did nothing.
+- **The `>` prefix** is what makes it a replacement. Plain
+  `header Cache-Control "no-store"` emits *two* `Cache-Control` lines, its
+  own and the upstream 30-day one, leaving every cache to combine them and
+  pick. `header -Cache-Control` followed by a set is worse: it strips both
+  and the response goes out with no `Cache-Control` at all. Only `>` yields
+  a single clean `Cache-Control: no-store`.
 
 Apply it, keeping a way back:
 
