@@ -77,6 +77,20 @@ const SCRIPT_PT = 23.7
  */
 const CONFER_PT = 24.4
 /**
+ * The two display lines naming the award: its full name, then its
+ * abbreviation under it. Both are measured off the client's specimen,
+ * which names "BACHELOR OF COMPUTER APPLICATIONS" over "(BCA)".
+ *
+ * Not every programme carries an abbreviation. Where the registrar leaves
+ * it blank the award is named on one line -- "B.TECH ELECTRICAL
+ * ENGINEERING" already says it -- and dropping the second line on its own
+ * left a 12.59mm hole between the award and the line that follows it, the
+ * sheet visibly lopsided. The single line is centred on the pair instead,
+ * so the white space above and below the award stays even either way.
+ */
+const AWARD = { nameY: 163.84, abbrY: 176.43 } as const
+const soloAwardY = (AWARD.nameY + AWARD.abbrY) / 2
+/**
  * The all-caps runs, which are Monotype Corsiva and not the Z003 that
  * stands in for it. See the DocCapsPick face in globals.css. Corsiva is
  * horizontally stretched on this sheet — about 106% on the university
@@ -341,14 +355,16 @@ export function DegreeCertificate({
       {/* The three display lines are all at one size — the specimen does not
           set the date smaller, as this used to — and all stretched to 120%. */}
       <At
-        x={12.34} y={163.84} w={184} align="center" size={24} font="script" color={INK}
+        x={12.34}
+        y={doc.awardAbbr ? AWARD.nameY : soloAwardY}
+        w={184} align="center" size={24} font="script" color={INK}
         style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.204)', transformOrigin: '50% 0' }}
       >
         {doc.awardName}
       </At>
       {doc.awardAbbr ? (
         <At
-          x={8.85} y={176.43} w={184} align="center" size={24} font="script" color={INK}
+          x={8.85} y={AWARD.abbrY} w={184} align="center" size={24} font="script" color={INK}
           style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.244)', transformOrigin: '50% 0' }}
         >
           {doc.awardAbbr}
