@@ -120,9 +120,21 @@ export function StatementOfMarks({
 }) {
   const { summary } = doc
   // The running-totals strip pushes the footnotes down the page.
-  const summaryTop = ROW.tableBottom + 3.5
-  const summaryHeight = 13
-  const notesTop = summary ? summaryTop + summaryHeight + 6.45 : ROW.tableBottom + 6.45
+  // Measured on the client's final-semester sheet: the strip's three rules
+  // land on 148.92, 158.78 and 168.62mm. It was 13mm tall and 2.8mm high,
+  // which is why two lines of 7.5pt label did not fit between its rules.
+  const summaryTop = ROW.tableBottom + 6.3
+  const summaryHeight = 19.7
+  /*
+   * The final-semester sheet is 22mm shorter in the middle, because the
+   * running-totals strip sits there. The client's reference for that
+   * sheet is cropped at 171mm, just below the strip, so it says nothing
+   * about where the notes go — and at the first sheet's 4.15mm pitch
+   * note 7 lands on top of the QR. Until there is a reference that shows
+   * the bottom of a final-semester sheet, the notes are set tighter
+   * there: 3.5mm leaves the last line clear of the QR at 204mm.
+   */
+  const notesTop = summary ? summaryTop + summaryHeight + 2.4 : ROW.tableBottom + 6.45
 
   return (
     <DocumentSheet kind="marks" className={className}>
@@ -417,7 +429,7 @@ export function StatementOfMarks({
       {summary ? <SummaryStrip summary={summary} top={summaryTop} height={summaryHeight} /> : null}
 
       {/* ------------------------------------------------------- footnotes */}
-      <Notes top={notesTop} />
+      <Notes top={notesTop} pitch={summary ? 3.5 : 4.15} />
 
       {/* ---------------------------------------------------------- footer */}
       <QrBlock value={doc.verifyUrl} x={128.1} y={206.8} size={16.5} initialSvg={qrSvg} />
@@ -469,9 +481,15 @@ function SummaryStrip({
   top: number
   height: number
 }) {
-  const labelWidth = 26.3
-  const grandWidth = 27
-  const resultWidth = 26.3
+  /*
+   * Nine equal columns, not three widths and a remainder. The client's
+   * strip divides at 11.1 + 20.5k across all nine — label, six semesters,
+   * GRAND TOTAL, RESULT — so every interior rule was in the wrong place
+   * when the label took 26.3 and the semesters 17.5.
+   */
+  const labelWidth = 20.5
+  const grandWidth = 20.5
+  const resultWidth = 20.5
   const spanWidth = COL.right - COL.left - labelWidth - grandWidth - resultWidth
   const colWidth = spanWidth / Math.max(summary.columns.length, 1)
 
@@ -481,6 +499,8 @@ function SummaryStrip({
   edges.push(edges[edges.length - 1] + grandWidth, COL.right)
 
   const mid = top + height / 2
+  /** Left inset of every cell in this strip, measured off the client's sheet. */
+  const CELL_PAD = 1.0
   return (
     <>
       <Rule x1={COL.left} x2={COL.right} y={top} />
@@ -488,13 +508,24 @@ function SummaryStrip({
       <Rule x1={COL.left} x2={COL.right} y={top + height} />
       {edges.map((x) => <VRule key={x} x={x} y1={top} y2={top + height} />)}
 
-      <At x={COL.left + 1} y={top + 1} size={7.5} lineHeight={1.25}>{'YEAR\nAPPEARED'}</At>
-      <At x={COL.left + 1} y={mid + 1.6} size={7.5} lineHeight={1.25}>{'MARKS\nOBTAINED'}</At>
+      {/* Second line sits tight under its rule on the client's sheet: the
+          MARKS cap top is 0.35mm below the mid rule, where YEAR has 1.15mm
+          of air above it. Pitch is 3.0mm, not the 3.31mm of 7.5pt at 1.25. */}
+      <At x={COL.left + 0.85} y={top + 0.7} size={7.6} lineHeight={1.12}>{'YEAR\nAPPEARED'}</At>
+      <At x={COL.left + 0.85} y={mid - 0.1} size={7.6} lineHeight={1.12}>{'MARKS\nOBTAINED'}</At>
 
+      {/*
+        * Left-aligned, not centred — unlike the marks table above, whose
+        * cells the first-semester reference does centre. On the client's
+        * final-semester sheet every cell in this strip starts 0.5-1.4mm
+        * after its rule and leaves 7-12.7mm of air on the right, which is
+        * a left margin and not a centring. Measured on I SEM, II SEM,
+        * III SEM, GRAND TOTAL, RESULT and their values.
+        */}
       {summary.columns.map((col, i) => (
         <div key={col.label}>
-          <Cell from={edges[i + 1]} to={edges[i + 2]} y={top + 2.2}>{col.label}</Cell>
-          <Cell from={edges[i + 1]} to={edges[i + 2]} y={mid + 2.2}>{`${col.obtained}/${col.max}`}</Cell>
+          <At x={edges[i + 1] + CELL_PAD} y={top + 0.6} size={7.6}>{col.label}</At>
+          <At x={edges[i + 1] + CELL_PAD} y={mid + 1.05} size={7.6}>{`${col.obtained}/${col.max}`}</At>
         </div>
       ))}
 
@@ -506,12 +537,12 @@ function SummaryStrip({
        * empty, and collapsed RESULT to zero width between COL.right and
        * itself — where the text still painted, just outside its own box.
        */}
-      <Cell from={edges[edges.length - 3]} to={edges[edges.length - 2]} y={top + 2.2}>GRAND TOTAL</Cell>
-      <Cell from={edges[edges.length - 3]} to={edges[edges.length - 2]} y={mid + 2.2}>
+      <At x={edges[edges.length - 3] + CELL_PAD} y={top + 0.6} size={7.6}>GRAND TOTAL</At>
+      <At x={edges[edges.length - 3] + CELL_PAD} y={mid + 1.05} size={7.6}>
         {`${summary.grandTotal.obtained}/${summary.grandTotal.max}`}
-      </Cell>
-      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={top + 2.2}>RESULT</Cell>
-      <Cell from={edges[edges.length - 2]} to={edges[edges.length - 1]} y={mid + 2.2}>{summary.result}</Cell>
+      </At>
+      <At x={edges[edges.length - 2] + CELL_PAD} y={top + 0.6} size={7.6}>RESULT</At>
+      <At x={edges[edges.length - 2] + CELL_PAD} y={mid + 1.05} size={7.6}>{summary.result}</At>
     </>
   )
 }
@@ -549,7 +580,7 @@ const NOTES = [
  * newline and the text renders with pre-wrap; that also preserves the double
  * space in note 5's "i.e.  Jodhpur", which the specimen shows.
  */
-function Notes({ top }: { top: number }) {
+function Notes({ top, pitch = 4.15 }: { top: number; pitch?: number }) {
   return (
     <div
       style={{
@@ -571,7 +602,7 @@ function Notes({ top }: { top: number }) {
           style={{
             position: 'relative',
             paddingLeft: mm(i < 4 ? 4.75 : 5.45),
-            lineHeight: '4.15mm',
+            lineHeight: mm(pitch),
           }}
         >
           <span style={{ position: 'absolute', left: 0, width: mm(3.3), textAlign: 'right' }}>
