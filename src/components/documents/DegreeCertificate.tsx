@@ -71,11 +71,6 @@ const SCRIPT_PT = 23.7
 /** Updock's baseline inside `At` at lineHeight 1.15. */
 const SCRIPT_BASE = 0.8411 * ((SCRIPT_PT * 25.4) / 72)
 /**
- * Updock is drawn upright; the original leans about 26 degrees. The origin
- * sits on the baseline so the slant does not lift the line off it.
- */
-const SKEW = { transform: 'skewX(-18deg)', transformOrigin: '50% 0.8411em' } as const
-/**
  * Great Vibes sits 1.74mm higher in its line than the original's copperplate
  * does, so a shared baseline is not a shared position. The figure is the
  * vertical shift that maximises row-profile correlation against the client's
@@ -256,20 +251,20 @@ export function DegreeCertificate({
       </At>
 
       {/* ------------------------------------------------------ the body */}
-      <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         We, the Chancellor, the Vice- Chancellor
       </At>
-      <At x={12.07} y={script(66.1)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(66.1)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and
       </At>
-      <At x={12.07} y={script(81.06)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(81.06)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         the Members of Academic Council
       </At>
-      <At x={12.07} y={script(96.13)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(96.13)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         do hereby certify that
       </At>
 
-      <At x={27.8} y={script(110.98)} size={SCRIPT_PT} font="round" color={VIOLET} style={SKEW}>
+      <At x={27.8} y={script(110.98)} size={SCRIPT_PT} font="round" color={VIOLET}>
         Mr. / Ms.
       </At>
       <Ruled
@@ -280,7 +275,7 @@ export function DegreeCertificate({
         {doc.candidateName}
       </Ruled>
 
-      <At x={12.07} y={script(126.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(126.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         has undergone the prescribed programme of study at
       </At>
 
@@ -290,7 +285,7 @@ export function DegreeCertificate({
       <At x={14.3} y={142.4 - 0.8928 * ((17.7 * 25.4) / 72)} size={17.7} font="script" color={SCRIPT_INK}>
         JODHPUR NATIONAL UNIVERSITY
       </At>
-      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and was placed in
       </At>
       <Ruled
@@ -300,11 +295,11 @@ export function DegreeCertificate({
       >
         {doc.division}
       </Ruled>
-      <At x={174.5} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={174.5} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         Division.
       </At>
 
-      <At x={12.07} y={script(156.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(156.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         He / She has been found eligible for the Award of The Degree of
       </At>
 
@@ -319,7 +314,7 @@ export function DegreeCertificate({
         </At>
       ) : null}
 
-      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
+      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and conferred the same at the Examination held on
       </At>
       <At x={7.35} y={199.94} w={184} align="center" size={29} font="script" color={INK}>

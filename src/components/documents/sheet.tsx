@@ -67,7 +67,8 @@ export function At({
     numeral: 'var(--doc-numeral)',
     deva: 'var(--doc-deva)',
     script: 'var(--doc-script)',
-    round: 'var(--doc-round)',
+    /* Edwardian first where it exists; see the @font-face in globals.css. */
+    round: "'DocRoundPick', var(--doc-round)",
   }
   return (
     <div
@@ -80,7 +81,9 @@ export function At({
         fontFamily: families[font],
         fontSize: size === undefined ? undefined : `${size}pt`,
         fontWeight: weight,
-        fontStyle: font === 'script' ? 'italic' : undefined,
+        /* 'round' asks for italic so the copperplate picks its genuine
+           face, or gets synthesised oblique from the upright fallback. */
+        fontStyle: font === 'script' || font === 'round' ? 'italic' : undefined,
         color,
         letterSpacing: letterSpacing === undefined ? undefined : `${letterSpacing}mm`,
         lineHeight: lineHeight ?? 1.15,
