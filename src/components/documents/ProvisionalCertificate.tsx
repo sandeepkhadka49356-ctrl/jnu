@@ -187,6 +187,96 @@ function Row({ row, doc }: { row: (typeof ROWS)[number]; doc: ProvisionalDoc }) 
   )
 }
 
+/**
+ * The closing "<place>, Dated ......." row.
+ *
+ * The one row whose label is not a fixed string: it carries `place`, which
+ * the registrar sets in Admin -> Examinations, so its width is not a
+ * constant. The specimen's "Jodhpur, Dated" sets 32.80mm in this face, but
+ * the live setting is "Jodhpur, Rajasthan", which sets 57.05mm -- against
+ * the row's fixed coordinates the label ran 22.69mm into its own leader and
+ * printed the date on top of itself. The migration certificate had the
+ * same fault; see its DateLine.
+ *
+ * So this row alone is laid out by flow, the leader and the date hanging
+ * off the end of the label instead of sitting at measured millimetres. The
+ * numbers are the row's own geometry re-expressed as offsets, and render
+ * identically for the specimen's "Jodhpur":
+ *
+ *   label  x 10.70  y 191.67       (ends at 43.50 for the specimen)
+ *   dots   44.393 -> 82.973, centred on y 195.77
+ *   date   x 53.89  y 190.59
+ */
+const DATE_ROW = {
+  /** Gap from the label's right edge to the leader block's left edge. */
+  gap: 0.893,
+  /** The leader, as DottedRun would have drawn it from 45.06 to 82.33. */
+  dots: { width: 38.58, top: 3.72 },
+  /** The date, relative to the leader block's own top-left corner. */
+  value: { left: 9.497, top: -4.8 },
+} as const
+
+function DateRow({ row, doc }: { row: (typeof ROWS)[number]; doc: ProvisionalDoc }) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${DOT.pitch} ${DOT.dia}">` +
+    `<circle cx="${DOT.pitch / 2}" cy="${DOT.dia / 2}" r="${DOT.dia / 2}" fill="${NAVY}"/></svg>`
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(row.labelX),
+        top: mm(row.labelY),
+        display: 'flex',
+        alignItems: 'flex-start',
+        whiteSpace: 'pre',
+        lineHeight: 1.15,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: 'var(--doc-serif)',
+          fontSize: `${LABEL_PT}pt`,
+          fontWeight: 700,
+          fontStyle: 'italic',
+          color: NAVY,
+        }}
+      >
+        {row.label(doc)}
+      </span>
+      <div
+        style={{
+          position: 'relative',
+          flex: '0 0 auto',
+          marginLeft: mm(DATE_ROW.gap),
+          marginTop: mm(DATE_ROW.dots.top),
+          width: mm(DATE_ROW.dots.width),
+          height: mm(DOT.dia),
+          backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+          backgroundSize: `${mm(DOT.pitch)} ${mm(DOT.dia)}`,
+          backgroundRepeat: 'repeat-x',
+          backgroundPosition: 'right bottom',
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: mm(DATE_ROW.value.left),
+            top: mm(DATE_ROW.value.top),
+            fontFamily: 'var(--doc-sans)',
+            fontSize: `${VALUE_PT}pt`,
+            fontWeight: 700,
+            color: VALUE,
+          }}
+        >
+          {row.pick(doc)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function ProvisionalCertificate({
   doc,
   className,
@@ -274,9 +364,13 @@ export function ProvisionalCertificate({
       </At>
 
       {/* ------------------------------------------------------- fields */}
-      {ROWS.map((row) => (
-        <Row key={row.key} row={row} doc={doc} />
-      ))}
+      {ROWS.map((row) =>
+        row.key === 'date' ? (
+          <DateRow key={row.key} row={row} doc={doc} />
+        ) : (
+          <Row key={row.key} row={row} doc={doc} />
+        ),
+      )}
 
       {/*
        * "Son / Daughter of ..." — the two words stack at the left margin and
