@@ -42,6 +42,15 @@ type Job = {
   penOnly?: boolean
   /** Take alpha only inside the window, so the 3px pad cannot pull in a neighbour. */
   clip?: boolean
+  /**
+   * The pen's own colour, so alpha can carry coverage alone.
+   *
+   * Without it a half-covered edge pixel is faded twice: it keeps the pale
+   * colour the scanner saw AND gets a part-way alpha, so it prints at about
+   * a quarter of its weight. Measured against the client's files, that cost
+   * the signatures between 15% and 52% of their ink.
+   */
+  pen?: [number, number, number]
 }
 
 const JOBS: Job[] = [
@@ -50,22 +59,27 @@ const JOBS: Job[] = [
      off the Asstt. Registrar's flourish: the stroke runs to 214.2mm and its
      top reaches 195.7. Widening it pulls the maroon "Asstt. Registrar"
      caption into frame, so 'dark' now also demands a neutral pixel. */
-  { src: '191.jpg', name: 'asst-registrar', win: { x0: 148, y0: 194, x1: 196, y1: 215 }, mode: 'dark' },
+  { src: '191.jpg', name: 'asst-registrar', win: { x0: 148, y0: 194, x1: 196, y1: 215 }, mode: 'dark', pen: [45, 42, 42] },
   /* The window has to reach down to the underline's lower-left tail, which
      starts below the navy "Registrar" caption, so this job also rejects
      blue-ahead pixels. The old window stopped short on both axes and cut
      off that tail and the right-hand dot. Coordinates are in the script's
      own W/210 units; see the note on `ppm` below. */
-  { src: '190.jpg', name: 'registrar', win: { x0: 162, y0: 181.8, x1: 201.7, y1: 199.3 }, mode: 'dark', penOnly: true },
-  { src: '188.jpg', name: 'chancellor', win: { x0: 8, y0: 240, x1: 72, y1: 255 }, mode: 'dark' },
+  { src: '190.jpg', name: 'registrar', win: { x0: 162, y0: 181.8, x1: 201.7, y1: 199.3 }, mode: 'dark', penOnly: true, pen: [38, 36, 36] },
+  /* The Chancellor signs in green ink; the Vice-Chancellor in black. */
+  { src: '188.jpg', name: 'chancellor', win: { x0: 8, y0: 240, x1: 72, y1: 255 }, mode: 'dark', pen: [40, 145, 97] },
   /* The stroke runs to 259.3mm and the window stopped at 257, so the tail
      and the right-hand terminal were cut off. Reaching far enough brings
      the caption's ascenders within the 3px pad, hence `clip`. */
-  { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 259.4 }, mode: 'dark', clip: true },
+  { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 259.4 }, mode: 'dark', clip: true, pen: [50, 47, 46] },
 ]
 
 /** Lighter than this is paper or watermark. */
 const LIGHT = 185
+/** With `pen` set, paper is this and anything darker carries some ink. */
+const PAPER = 252
+/** ...but ignore the last few levels, which are scanner noise. */
+const NOISE = 240
 /** Darker than this is full ink. */
 const DARK = 95
 /** More blue than red by this much means watermark, not pen (warm mode). */
@@ -110,6 +124,8 @@ async function extract(job: Job, dir: string) {
       ? lumAt(i) < 170 && data[i + 2] - data[i] < BLUE_CAST
       : lumAt(i) < 170 && isNeutral(i)
 
+  const penLum = job.pen ? 0.299 * job.pen[0] + 0.587 * job.pen[1] + 0.114 * job.pen[2] : 0
+
   const x0w = Math.max(0, px(job.win.x0))
   const x1w = Math.min(W, px(job.win.x1))
   const y0w = Math.max(0, px(job.win.y0))
@@ -147,12 +163,16 @@ async function extract(job: Job, dir: string) {
         !job.clip ||
         (x + x0 >= x0w && x + x0 < x1w && y + y0 >= y0w && y + y0 < y1w)
       if (inside && (job.mode === 'warm' ? data[i + 2] - data[i] < BLUE_CAST : isNeutral(i))) {
-        alpha = Math.round(255 * Math.min(1, Math.max(0, (LIGHT - lum) / (LIGHT - DARK))))
+        alpha = job.pen
+          ? lum < NOISE
+            ? Math.round(255 * Math.min(1, Math.max(0, (PAPER - lum) / (PAPER - penLum))))
+            : 0
+          : Math.round(255 * Math.min(1, Math.max(0, (LIGHT - lum) / (LIGHT - DARK))))
       }
       if (alpha > 0) inked++
-      out[o] = data[i]
-      out[o + 1] = data[i + 1]
-      out[o + 2] = data[i + 2]
+      out[o] = job.pen ? job.pen[0] : data[i]
+      out[o + 1] = job.pen ? job.pen[1] : data[i + 1]
+      out[o + 2] = job.pen ? job.pen[2] : data[i + 2]
       out[o + 3] = alpha
     }
 

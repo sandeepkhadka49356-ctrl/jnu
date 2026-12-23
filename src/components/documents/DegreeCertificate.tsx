@@ -68,6 +68,22 @@ const SWOOSH_CLIP = `polygon(${SWOOSH.map(([x, y]) => `${x}mm ${y}mm`).join(',')
 
 /** The copperplate body hand. 23.7pt fits the client's long lines. */
 const SCRIPT_PT = 23.7
+/**
+ * ...except this one line, which the client sets about 3% larger. Measured
+ * on its full extent: theirs runs 45.37 to 161.85mm, 116.5mm, where 23.7pt
+ * gives 113.0. Word by word the reference wanders either side of a single
+ * size, which is what a word processor's justification does; one size that
+ * matches the whole line is the honest reading of it.
+ */
+const CONFER_PT = 24.4
+/**
+ * The all-caps runs, which are Monotype Corsiva and not the Z003 that
+ * stands in for it. See the DocCapsPick face in globals.css. Corsiva is
+ * horizontally stretched on this sheet — about 106% on the university
+ * line, 120% on the display lines — which is a thing a word processor
+ * does and a font does not.
+ */
+const CAPS_FONT = "'DocCapsPick', var(--doc-script)"
 /** Updock's baseline inside `At` at lineHeight 1.15. */
 const SCRIPT_BASE = 0.8411 * ((SCRIPT_PT * 25.4) / 72)
 /**
@@ -114,6 +130,7 @@ function Ruled({
   y,
   align = 'left',
   size,
+  face,
   children,
 }: {
   ruleX: number
@@ -127,11 +144,22 @@ function Ruled({
   y: number
   align?: 'left' | 'center'
   size: number
+  /** 'mtc' picks Monotype Corsiva where the machine has it, as the caps do. */
+  face?: 'mtc'
   children: React.ReactNode
 }) {
   return (
     <>
-      <At x={textX} y={y} w={textW} align={align} size={size} font="script" color={INK}>
+      <At
+        x={textX}
+        y={y}
+        w={textW}
+        align={align}
+        size={size}
+        font="script"
+        color={INK}
+        style={face === 'mtc' ? { fontFamily: CAPS_FONT } : undefined}
+      >
         {children}
       </At>
       <div
@@ -282,16 +310,23 @@ export function DegreeCertificate({
       {/* One printed line with a ruled gap in it. The university's name is
           the chancery, the words around it the copperplate, and all three
           pieces share a baseline. */}
-      <At x={14.3} y={142.4 - 0.8928 * ((17.7 * 25.4) / 72)} size={17.7} font="script" color={SCRIPT_INK}>
+      <At
+        x={14.3}
+        y={137.31}
+        size={16.75}
+        font="script"
+        color={SCRIPT_INK}
+        style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.056)', transformOrigin: '0 0' }}
+      >
         JODHPUR NATIONAL UNIVERSITY
       </At>
-      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={109.6} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and was placed in
       </At>
       <Ruled
         ruleX={149.4} ruleW={24.6} ruleY={143.08} ruleH={0.32}
-        textX={148.2} textW={24.5} y={140.98 - 0.8928 * ((17 * 25.4) / 72)} align="center"
-        size={fit(doc.division, 17, 7)}
+        textX={147.43} textW={24.5} y={141.33 - 0.8928 * ((17 * 25.4) / 72)} align="center"
+        size={fit(doc.division, 17, 7)} face="mtc"
       >
         {doc.division}
       </Ruled>
@@ -303,21 +338,38 @@ export function DegreeCertificate({
         He / She has been found eligible for the Award of The Degree of
       </At>
 
-      {/* The three display lines are the chancery in caps, all at one size —
-          the specimen does not set the date smaller, as this used to. */}
-      <At x={13.19} y={163.09} w={184} align="center" size={29} font="script" color={INK}>
+      {/* The three display lines are all at one size — the specimen does not
+          set the date smaller, as this used to — and all stretched to 120%. */}
+      <At
+        x={12.34} y={163.84} w={184} align="center" size={24} font="script" color={INK}
+        style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.204)', transformOrigin: '50% 0' }}
+      >
         {doc.awardName}
       </At>
       {doc.awardAbbr ? (
-        <At x={10.04} y={175.69} w={184} align="center" size={29} font="script" color={INK}>
+        <At
+          x={8.85} y={176.43} w={184} align="center" size={24} font="script" color={INK}
+          style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.244)', transformOrigin: '50% 0' }}
+        >
           {doc.awardAbbr}
         </At>
       ) : null}
 
-      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At
+        x={11.05}
+        y={195.43 - 0.8411 * ((CONFER_PT * 25.4) / 72) + 0.28}
+        w={184}
+        align="center"
+        size={CONFER_PT}
+        font="round"
+        color={SCRIPT_INK}
+      >
         and conferred the same at the Examination held on
       </At>
-      <At x={7.35} y={199.94} w={184} align="center" size={29} font="script" color={INK}>
+      <At
+        x={7.16} y={201.62} w={184} align="center" size={24} font="script" color={INK}
+        style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.204)', transformOrigin: '50% 0' }}
+      >
         {doc.examHeldOn}
       </At>
 
@@ -328,11 +380,11 @@ export function DegreeCertificate({
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(72.9),
-          top: mm(219.6),
-          width: mm(57.1),
-          height: mm(58.5),
-          opacity: 0.14,
+          left: mm(72.33),
+          top: mm(219.42),
+          width: mm(57.66),
+          height: mm(59.44),
+          opacity: 0.23,
           backgroundImage: 'url(/images/brand/jnu-crest-degree.png)',
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
@@ -364,40 +416,33 @@ export function DegreeCertificate({
           and its height at once — 12pt fits the width and misses the cap by
           1.43x — so it is set at the true height and squeezed to the width. */}
       <At
-        x={12.78}
+        x={12.6}
         y={258.36}
         size={17}
         weight={700}
         color={INK}
-        style={{ transform: 'scaleX(0.711) skewX(-10.5deg)', transformOrigin: `0 ${mm(5.46)}` }}
+        style={{ transform: 'skewX(-11deg) scaleX(0.711)', transformOrigin: `0 ${mm(5.46)}` }}
       >
         Chancellor/Chairperson
       </At>
       <At
         x={119.5}
-        y={259}
-        w={74.18}
+        y={258.83}
+        w={73.99}
         align="right"
         size={17}
         weight={700}
         color={INK}
-        style={{ transform: 'scaleX(0.706) skewX(-10.5deg)', transformOrigin: `100% ${mm(5.46)}` }}
+        style={{ transform: 'skewX(-11deg) scaleX(0.706)', transformOrigin: `100% ${mm(5.46)}` }}
       >
         Vice-Chancellor/President
       </At>
       {/* Two faces again: a sans label and serif figures, and both bigger
           than the 8.5pt this carried. */}
-      <At
-        x={12.45}
-        y={268.02}
-        size={9.8}
-        weight={700}
-        color={INK}
-        style={{ transform: 'scaleX(0.92)', transformOrigin: `0 ${mm(3.15)}` }}
-      >
+      <At x={12.45} y={268.28} size={9} weight={700} color={INK}>
         Date of Issue :
       </At>
-      <At x={36} y={267.56} size={11} weight={700} font="numeral" color={INK} letterSpacing={0.13}>
+      <At x={36} y={267.78} size={10.2} weight={700} font="numeral" color={INK} letterSpacing={0.27}>
         {doc.dateOfIssue}
       </At>
     </DocumentSheet>

@@ -512,6 +512,30 @@
   font-display: block;
 }
 
+/*
+ * The degree's all-caps runs, by the same local-or-fallback trick.
+ *
+ * These are genuine Monotype Corsiva, which also ships with Office. URW
+ * Z003 is metrically identical to it — the same advance widths to within
+ * 0.3%, which is why matching the line's total width did not catch this —
+ * but it draws different capitals: a long descending swash on N, F and S
+ * where Corsiva's sit flat on the baseline. The client spotted the N.
+ *
+ * Cross-correlated against their file, Corsiva scores 0.98 on the
+ * university line where Z003 manages 0.75.
+ *
+ * ascent-override puts Corsiva on Z003's baseline, so one set of y values
+ * serves whichever face the machine has.
+ */
+@font-face {
+  font-family: 'DocCapsPick';
+  src: local('Monotype Corsiva');
+  font-style: italic;
+  ascent-override: 83.56%;
+  descent-override: 20%;
+  font-display: block;
+}
+
 /* ------------------------------------------ official printed documents --
  * The four documents the examination office issues: statement of marks,
  * degree, migration and provisional certificate. Drawn at true A4 in
