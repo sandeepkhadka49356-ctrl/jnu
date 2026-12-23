@@ -138,7 +138,14 @@ export function StatementOfMarks({
    * has 60mm of unused margin below the footer, so the footer gives.
    */
   const notesTop = summary ? summaryTop + summaryHeight + 2.4 : ROW.tableBottom + 6.45
-  const footerShift = summary ? 6 : 0
+  /*
+   * 21.5mm, so the final sheet keeps the same air between the last
+   * footnote and the footer that the client's own sheet has. On theirs the
+   * notes end at 190.4mm and the QR starts at 206.9 — a 16.5mm gap, which
+   * our first-semester sheet already reproduces at 16.9. The final sheet
+   * ends its notes at 211.8, so the footer belongs at 228.3.
+   */
+  const footerShift = summary ? 21.5 : 0
 
   return (
     <DocumentSheet kind="marks" className={className}>
