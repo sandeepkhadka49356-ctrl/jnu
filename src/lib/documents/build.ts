@@ -47,6 +47,37 @@ async function mediaUrl(id: string | null, width: number): Promise<string | null
   return m ? (pickVariant(parseVariants(m.variants), width)?.path ?? null) : null
 }
 
+/**
+ * The officers' facsimile signatures, as shipped.
+ *
+ * These are the signatures the university already prints on every document
+ * — lifted from the client's own specimens by scripts/extract-signatures.ts,
+ * reproduced with permission relayed on 22 Dec 2026 — so they are the right
+ * default rather than a placeholder. Without them a freshly deployed site
+ * issues unsigned certificates, which is worse than any argument for making
+ * an administrator upload them first.
+ *
+ * An upload still wins: `signatureUrl` only falls back when the setting
+ * holds no media id, so choosing a file in Admin -> Examinations replaces
+ * the facsimile for good. Clearing it returns to the facsimile rather than
+ * to nothing.
+ */
+const FACSIMILE = {
+  controller: '/images/brand/signature-controller.png',
+  chancellor: '/images/brand/signature-chancellor.png',
+  viceChancellor: '/images/brand/signature-vice-chancellor.png',
+  registrar: '/images/brand/signature-registrar.png',
+  asstRegistrar: '/images/brand/signature-asst-registrar.png',
+} as const
+
+/** An uploaded signature if the office has set one, else the facsimile. */
+async function signatureUrl(
+  id: string | null,
+  fallback: (typeof FACSIMILE)[keyof typeof FACSIMILE],
+): Promise<string> {
+  return (await mediaUrl(id, 640)) ?? fallback
+}
+
 function parseSubjects(json: string): Subject[] {
   try {
     const v: unknown = JSON.parse(json)
@@ -99,7 +130,7 @@ export async function buildStatementOfMarks(
   if (!result) return null
 
   const exams = await readSetting('examinations')
-  const signatureUrl = await mediaUrl(exams.signatureId, 640)
+  const signature = await signatureUrl(exams.signatureId, FACSIMILE.controller)
 
   const subjects = parseSubjects(result.subjects)
   const papers = subjects.map(paperRow)
@@ -187,7 +218,7 @@ export async function buildStatementOfMarks(
       result.published && result.verifyToken
         ? `${SITE_URL}/verify/marksheet/?sn=${encodeURIComponent(formatSerial(result.verifyToken, 'SOM'))}`
         : null,
-    signatureUrl,
+    signatureUrl: signature,
   }
 }
 
@@ -210,8 +241,11 @@ export async function buildDegree(
   if (!cert) return null
 
   const exams = await readSetting('examinations')
-  const chancellorSignatureUrl = await mediaUrl(exams.chancellorSignatureId, 640)
-  const viceChancellorSignatureUrl = await mediaUrl(exams.viceChancellorSignatureId, 640)
+  const chancellorSignatureUrl = await signatureUrl(exams.chancellorSignatureId, FACSIMILE.chancellor)
+  const viceChancellorSignatureUrl = await signatureUrl(
+    exams.viceChancellorSignatureId,
+    FACSIMILE.viceChancellor,
+  )
 
   return {
     rollAndYear: `${cert.rollNo ?? cert.student?.rollNo ?? '—'}/${cert.awardYear}`,
@@ -243,7 +277,7 @@ export async function buildMigration(documentId: string): Promise<MigrationDoc |
     enrollmentNo: row.enrollmentNo,
     place: exams.place || 'Jodhpur',
     dated: dashedDate(row.issuedOn),
-    signatureUrl: await mediaUrl(exams.asstRegistrarSignatureId, 640),
+    signatureUrl: await signatureUrl(exams.asstRegistrarSignatureId, FACSIMILE.asstRegistrar),
     signatory: 'Asstt. Registrar',
   }
 }
@@ -271,7 +305,7 @@ export async function buildProvisional(documentId: string): Promise<ProvisionalD
     division: divisionWord(row.division),
     place: exams.place || 'Jodhpur',
     dated: dashedDate(row.issuedOn),
-    signatureUrl: await mediaUrl(exams.registrarSignatureId, 640),
+    signatureUrl: await signatureUrl(exams.registrarSignatureId, FACSIMILE.registrar),
     signatory: 'Registrar',
     notes: PROVISIONAL_NOTES,
   }
