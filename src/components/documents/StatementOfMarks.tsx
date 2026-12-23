@@ -126,15 +126,19 @@ export function StatementOfMarks({
   const summaryTop = ROW.tableBottom + 6.3
   const summaryHeight = 19.7
   /*
-   * The final-semester sheet is 22mm shorter in the middle, because the
-   * running-totals strip sits there. The client's reference for that
-   * sheet is cropped at 171mm, just below the strip, so it says nothing
-   * about where the notes go — and at the first sheet's 4.15mm pitch
-   * note 7 lands on top of the QR. Until there is a reference that shows
-   * the bottom of a final-semester sheet, the notes are set tighter
-   * there: 3.5mm leaves the last line clear of the QR at 204mm.
+   * The final-semester sheet carries 19.7mm of running-totals strip that
+   * the others do not, so its footnotes end 4.9mm below where the QR
+   * starts. The footnotes keep their pitch and the footer moves instead.
+   *
+   * The pitch was briefly tightened to 3.5mm to fit, and that was the
+   * wrong trade: measured on the client's first-semester sheet the notes
+   * run at 4.15mm with no extra gap between numbered points (within-item
+   * gaps average 4.02mm, between-item 4.27, and the 3.34-4.64 spread is
+   * scan noise at 0.19mm per pixel). Cramming them was visible; the page
+   * has 60mm of unused margin below the footer, so the footer gives.
    */
   const notesTop = summary ? summaryTop + summaryHeight + 2.4 : ROW.tableBottom + 6.45
+  const footerShift = summary ? 6 : 0
 
   return (
     <DocumentSheet kind="marks" className={className}>
@@ -429,10 +433,10 @@ export function StatementOfMarks({
       {summary ? <SummaryStrip summary={summary} top={summaryTop} height={summaryHeight} /> : null}
 
       {/* ------------------------------------------------------- footnotes */}
-      <Notes top={notesTop} pitch={summary ? 3.5 : 4.15} />
+      <Notes top={notesTop} />
 
       {/* ---------------------------------------------------------- footer */}
-      <QrBlock value={doc.verifyUrl} x={128.1} y={206.8} size={16.5} initialSvg={qrSvg} />
+      <QrBlock value={doc.verifyUrl} x={128.1} y={206.8 + footerShift} size={16.5} initialSvg={qrSvg} />
       <VerticalBarcode
         value={doc.verifyUrl ? doc.serialNo : null}
         x={203.9}
@@ -456,17 +460,17 @@ export function StatementOfMarks({
           style={{
             position: 'absolute',
             left: mm(163.5),
-            top: mm(209),
+            top: mm(209 + footerShift),
             width: mm(31.2),
             height: mm(12.55),
             objectFit: 'contain',
           }}
         />
       ) : null}
-      <At x={140} y={225.56} w={55.15} align="right" size={9.8}>Controller of Examination</At>
+      <At x={140} y={225.56 + footerShift} w={55.15} align="right" size={9.8}>Controller of Examination</At>
 
-      <At x={11.9} y={225.74} size={7.8}>{`Issued on: ${doc.issuedOn}`}</At>
-      <At x={11.8} y={230.5} size={9.8}>{doc.place}</At>
+      <At x={11.9} y={225.74 + footerShift} size={7.8}>{`Issued on: ${doc.issuedOn}`}</At>
+      <At x={11.8} y={230.5 + footerShift} size={9.8}>{doc.place}</At>
     </DocumentSheet>
   )
 }
