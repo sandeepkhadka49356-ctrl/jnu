@@ -12,22 +12,24 @@ import { At, DevanagariMasthead, DocumentSheet, TiledWatermark, mm } from './she
  * from a different office. Those positions were measured off the client's
  * 2017 sheet; see the comments in StatementOfMarks.tsx for how.
  *
- * The watermarks come across too, at the client's instruction and at the
- * marks sheet's own values: the tiled name at 8.37pt on a 4.46mm pitch in
- * rgb(177,179,185), and the 78.8mm crest at 0.36 opacity centred on the
- * page. They are anti-copy devices rather than decoration, so a letter on
- * this paper carries the same protection an issued record does.
+ * The watermarks come across too, at the marks sheet's own values: the
+ * tiled name at 8.37pt on a 4.46mm pitch in rgb(177,179,185), and the
+ * 78.8mm crest at 0.36 opacity centred on the page. They are anti-copy
+ * devices rather than decoration, so a letter on this paper carries the
+ * same protection an issued record does.
  *
- * Everything between the rule under the masthead and the rule above the
- * footer is deliberately empty — that is the writing area, 48mm to 262mm,
- * which is 214mm of usable depth. It is written over the watermark, as the
- * marks sheet's own table is.
+ * There is no footer. One was tried — a rule and three lines of contact
+ * details — and the client removed it: they want the paper to carry the
+ * masthead and nothing else, as the marks sheet's own blank area does.
+ * It is in the history if it is ever wanted back.
+ *
+ * Everything below the rule is deliberately empty: the writing area runs
+ * 48mm to 272mm, 224mm deep, over the watermark, as the marks sheet's own
+ * table is.
  */
 
 /** The documents' one violet ink, measured off the client's marks sheet. */
 const VIOLET = 'rgb(56,40,128)'
-/** Footer text is near-black, as the marks sheet's body is. */
-const INK = 'rgb(32,30,31)'
 
 const CREST = '/images/brand/jnu-crest-violet.png'
 
@@ -38,40 +40,9 @@ const WIDTH = MARGIN.right - MARGIN.left
  * Where the writing area begins and ends. Exported so a future letter
  * template can place its body without re-deriving them.
  */
-export const LETTERHEAD_BODY = { top: 48, bottom: 262 } as const
+export const LETTERHEAD_BODY = { top: 48, bottom: 272 } as const
 
-export type LetterheadDoc = {
-  /** Campus address, one line per element. */
-  campusLines: string[]
-  /** Administrative office address, one line per element. Omit to hide. */
-  officeLines?: string[]
-  email?: string
-  /** Left blank in site settings at the time of writing; omitted if empty. */
-  phone?: string
-  website?: string
-}
-
-export const LETTERHEAD_DEFAULTS: LetterheadDoc = {
-  campusLines: ['Jhanwar Road, Boranada, Jodhpur, Rajasthan, India'],
-  officeLines: ['A-301, Anchal Complex, Residency Road, Jodhpur 342003, Rajasthan, India'],
-  email: 'info@jodhpurnationaluniversityjodhpur.org',
-  website: 'www.jodhpurnationaluniversityjodhpur.org',
-}
-
-export function Letterhead({
-  doc = LETTERHEAD_DEFAULTS,
-  className,
-}: {
-  doc?: LetterheadDoc
-  className?: string
-}) {
-  /* Only the lines that have content, so an unset phone leaves no gap. */
-  const contact = [
-    doc.phone ? `Phone: ${doc.phone}` : '',
-    doc.email ?? '',
-    doc.website ?? '',
-  ].filter(Boolean)
-
+export function Letterhead({ className }: { className?: string }) {
   return (
     <DocumentSheet kind="letterhead" className={className}>
       {/* ------------------------------------------------------- watermarks */}
@@ -154,39 +125,6 @@ export function Letterhead({
           background: VIOLET,
         }}
       />
-
-      {/* ----------------------------------------------------------- footer */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          left: mm(MARGIN.left),
-          top: mm(LETTERHEAD_BODY.bottom + 4),
-          width: mm(WIDTH),
-          height: '0.3mm',
-          background: VIOLET,
-        }}
-      />
-      <At x={MARGIN.left} y={LETTERHEAD_BODY.bottom + 6.4} w={WIDTH} align="center" size={8.4} color={INK}>
-        {doc.campusLines.join('  ·  ')}
-      </At>
-      {doc.officeLines?.length ? (
-        <At x={MARGIN.left} y={LETTERHEAD_BODY.bottom + 10.3} w={WIDTH} align="center" size={8.4} color={INK}>
-          {`Administrative Office: ${doc.officeLines.join(', ')}`}
-        </At>
-      ) : null}
-      {contact.length ? (
-        <At
-          x={MARGIN.left}
-          y={LETTERHEAD_BODY.bottom + 14.2}
-          w={WIDTH}
-          align="center"
-          size={8.4}
-          color={VIOLET}
-        >
-          {contact.join('  ·  ')}
-        </At>
-      ) : null}
     </DocumentSheet>
   )
 }
