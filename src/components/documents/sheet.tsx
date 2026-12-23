@@ -288,7 +288,7 @@ export function DocumentSheet({
   size = A4,
   children,
 }: {
-  kind: 'marks' | 'degree' | 'migration' | 'provisional'
+  kind: 'marks' | 'degree' | 'migration' | 'provisional' | 'letterhead'
   background?: string
   /** Page size in millimetres. Defaults to A4; see the note above. */
   size?: PageSize
