@@ -32,7 +32,15 @@ export async function GET(req: Request) {
 
     const [results, certificates, issued] = await Promise.all([
       db.result.findMany({
-        where: { studentId: student.id },
+        // Match on the relation when it is set, and fall back to the roll
+        // number for rows the exam cell imported before the register was
+        // populated -- which is most of them. Result.studentId is nullable
+        // precisely for that case, and every other query that reads results
+        // already allows for it; this one did not, so a student whose
+        // results predate their registration looked to the examination
+        // office like a student with no results at all, and their statement
+        // of marks could not be printed.
+        where: { OR: [{ studentId: student.id }, { studentId: null, rollNo }] },
         orderBy: [{ examSession: 'asc' }, { semester: 'asc' }],
       }),
       db.certificate.findMany({ where: { rollNo }, orderBy: { issuedOn: 'desc' } }),
