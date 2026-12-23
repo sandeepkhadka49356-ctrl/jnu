@@ -1,6 +1,6 @@
 'use client'
 
-import { At, DevanagariMasthead, DocumentSheet, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, TiledWatermark, mm } from './sheet'
 
 /**
  * University letterhead, A4 portrait.
@@ -12,14 +12,16 @@ import { At, DevanagariMasthead, DocumentSheet, mm } from './sheet'
  * from a different office. Those positions were measured off the client's
  * 2017 sheet; see the comments in StatementOfMarks.tsx for how.
  *
- * What is NOT inherited: the tiled watermark and the large centre crest.
- * Those are anti-copy devices for an issued record, and a letterhead gets
- * written on. Adding a faint centre crest is one line if the client wants
- * one.
+ * The watermarks come across too, at the client's instruction and at the
+ * marks sheet's own values: the tiled name at 8.37pt on a 4.46mm pitch in
+ * rgb(177,179,185), and the 78.8mm crest at 0.36 opacity centred on the
+ * page. They are anti-copy devices rather than decoration, so a letter on
+ * this paper carries the same protection an issued record does.
  *
  * Everything between the rule under the masthead and the rule above the
  * footer is deliberately empty — that is the writing area, 48mm to 262mm,
- * which is 214mm of usable depth.
+ * which is 214mm of usable depth. It is written over the watermark, as the
+ * marks sheet's own table is.
  */
 
 /** The documents' one violet ink, measured off the client's marks sheet. */
@@ -72,6 +74,31 @@ export function Letterhead({
 
   return (
     <DocumentSheet kind="letterhead" className={className}>
+      {/* ------------------------------------------------------- watermarks */}
+      {/* Identical to the statement of marks, including the order: the tile
+          first, the crest over it, both behind everything else. */}
+      <TiledWatermark
+        text="Jodhpur National University"
+        color="rgb(177,179,185)"
+        opacity={1}
+        size={8.37}
+        rowGap={4.46}
+      />
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute',
+          left: mm(63.7),
+          top: mm(130.6),
+          width: mm(78.8),
+          height: mm(78.8),
+          opacity: 0.36,
+          backgroundImage: `url(${CREST})`,
+          backgroundSize: 'contain',
+          backgroundRepeat: 'no-repeat',
+        }}
+      />
+
       {/* --------------------------------------------------------- masthead */}
       <div
         aria-hidden
