@@ -18,14 +18,14 @@ import { At, DevanagariMasthead, DocumentSheet, TiledWatermark, mm } from './she
  * devices rather than decoration, so a letter on this paper carries the
  * same protection an issued record does.
  *
- * There is no footer. One was tried — a rule and three lines of contact
- * details — and the client removed it: they want the paper to carry the
- * masthead and nothing else, as the marks sheet's own blank area does.
- * It is in the history if it is ever wanted back.
+ * There is no footer and no rule under the masthead. Both were tried and
+ * both were removed at the client's instruction: they want the paper to
+ * carry the masthead and nothing else, as the marks sheet's own blank
+ * area does. Either is in the history if it is ever wanted back.
  *
- * Everything below the rule is deliberately empty: the writing area runs
- * 48mm to 272mm, 224mm deep, over the watermark, as the marks sheet's own
- * table is.
+ * Everything below the masthead is deliberately empty: the writing area
+ * runs 44mm to 272mm, 228mm deep, over the watermark, as the marks
+ * sheet's own table is.
  */
 
 /** The documents' one violet ink, measured off the client's marks sheet. */
@@ -33,14 +33,11 @@ const VIOLET = 'rgb(56,40,128)'
 
 const CREST = '/images/brand/jnu-crest-violet.png'
 
-const MARGIN = { left: 10, right: 200 } as const
-const WIDTH = MARGIN.right - MARGIN.left
-
 /**
  * Where the writing area begins and ends. Exported so a future letter
  * template can place its body without re-deriving them.
  */
-export const LETTERHEAD_BODY = { top: 48, bottom: 272 } as const
+export const LETTERHEAD_BODY = { top: 44, bottom: 272 } as const
 
 export function Letterhead({ className }: { className?: string }) {
   return (
@@ -111,20 +108,6 @@ export function Letterhead({ className }: { className?: string }) {
       >
         Jodhpur
       </At>
-
-      {/* A rule closes the masthead and opens the writing area. 0.5mm, which
-          is the weight the marks sheet gives its own heavy rules. */}
-      <div
-        aria-hidden
-        style={{
-          position: 'absolute',
-          left: mm(MARGIN.left),
-          top: mm(43.2),
-          width: mm(WIDTH),
-          height: '0.5mm',
-          background: VIOLET,
-        }}
-      />
     </DocumentSheet>
   )
 }
