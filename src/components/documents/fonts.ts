@@ -92,6 +92,31 @@ export const docTitle = localFont({
   fallback: ['EB Garamond', 'Garamond', 'Constantia', 'serif'],
 })
 
+/**
+ * The migration certificate's serial number, and nothing else.
+ *
+ * That one field is set in a wide lining bold serif that is not Times. Its
+ * six digits measure 4.96 wide per unit of height on the client's file,
+ * where Tinos Bold gives 4.375 and Times New Roman Bold 4.321 — 12% too
+ * narrow, which on a 22mm number is visible. Of the faces on this machine
+ * only Cambria Bold is in range at 5.086, and Cambria cannot be
+ * redistributed, so this is Caladea: the metric-compatible open substitute
+ * for Cambria, by the same rule that puts Arimo in for Arial and Tinos in
+ * for Times New Roman.
+ *
+ * Caladea's own ink ratio is 4.654, still 6% under the client's. Metric
+ * compatibility fixes advance widths, not side bearings, so the digits sit
+ * in the right places without the ink being quite as wide. That residue is
+ * accepted: the alternative was stretching Tinos horizontally, which would
+ * hit the number and miss the letterforms.
+ */
+export const docNumeral = localFont({
+  src: [{ path: './fonts/caladea-bold.woff2', weight: '700', style: 'normal' }],
+  display: 'block',
+  variable: '--doc-numeral',
+  fallback: ['Cambria', 'Caladea', 'Georgia', 'serif'],
+})
+
 export const docDevanagari = localFont({
   src: [
     { path: './fonts/notosansdevanagari.woff2', weight: '400', style: 'normal' },
@@ -114,6 +139,7 @@ export const docFontVars = [
   docSans.variable,
   docSerif.variable,
   docTitle.variable,
+  docNumeral.variable,
   docDevanagari.variable,
   docScript.variable,
 ].join(' ')

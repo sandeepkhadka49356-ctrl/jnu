@@ -53,7 +53,7 @@ export function At({
   /** Point size, as a document is specified in points. */
   size?: number
   weight?: 400 | 700
-  font?: 'sans' | 'serif' | 'title' | 'deva' | 'script'
+  font?: 'sans' | 'serif' | 'title' | 'numeral' | 'deva' | 'script'
   color?: string
   letterSpacing?: number
   lineHeight?: number
@@ -64,6 +64,7 @@ export function At({
     sans: 'var(--doc-sans)',
     serif: 'var(--doc-serif)',
     title: 'var(--doc-title)',
+    numeral: 'var(--doc-numeral)',
     deva: 'var(--doc-deva)',
     script: 'var(--doc-script)',
   }

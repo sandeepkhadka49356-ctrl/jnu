@@ -54,19 +54,38 @@ const WHITE: Ink = [255, 255, 255]
  * the others it is the same step toward white, which is 28.3% of the distance
  * from the ink to white — the ratio the violet pair gives.
  */
-const VARIANTS: { name: string; dark: Ink; mid: Ink }[] = [
+/**
+ * `line` picks the line-art treatment instead of the tinted one.
+ *
+ * The marks sheet prints the crest as a solid two-tone wash; the migration
+ * certificate prints it as an engraved seal — a fine ring with a white
+ * interior and a sunburst whose teeth are separated by white gaps. Measured
+ * in radial bands from the centre out, the client's migration crest runs
+ * 0.15-0.18 ink across bands 1-3 where the tinted build gives 0.62-0.78,
+ * and its rim band is a 0.49 sunburst where the tinted build is a solid
+ * 1.00 annulus. Same artwork, different rendering, so it is a flag here
+ * rather than a second source file.
+ */
+const VARIANTS: { name: string; dark: Ink; mid: Ink; line?: boolean }[] = [
   { name: 'violet', dark: [56, 40, 128], mid: [104, 104, 170] },
-  { name: 'maroon', dark: [140, 44, 32], mid: [173, 104, 95] },
+  /* rgb(160,45,40): the median of every stroke-interior pixel (four ink
+     neighbours, so no antialiased edges) across the client's masthead,
+     Devanagari, title and crest ring — four elements agreeing within 2. */
+  { name: 'maroon', dark: [160, 45, 40], mid: [173, 104, 95], line: true },
   { name: 'navy', dark: [21, 52, 72], mid: [87, 109, 124] },
   { name: 'green', dark: [60, 130, 75], mid: [115, 165, 126] },
 ]
 
 /** Source clusters, each with the ink it becomes. */
-const clustersFor = (DARK: Ink, MID: Ink): { from: Ink; to: Ink }[] => [
+const clustersFor = (DARK: Ink, MID: Ink, LINE: boolean): { from: Ink; to: Ink }[] => [
   { from: [235, 235, 235], to: WHITE },   // paper and the lotus petals
-  { from: [224, 192, 128], to: MID },     // the central disc
+  // The two clusters that separate the line-art seal from the tinted wash:
+  // the central disc is the interior fill, the rays are the gaps between
+  // the sunburst's teeth. Blue (below) is NOT one of them — it is only 9%
+  // of band 4 and the client's seal has a dark ring there too, so it stays.
+  { from: [224, 192, 128], to: LINE ? WHITE : MID },   // the central disc
   { from: [160, 20, 20], to: DARK },      // the ring
-  { from: [230, 120, 30], to: DARK },     // the rays
+  { from: [230, 120, 30], to: LINE ? WHITE : DARK },   // the rays
   { from: [20, 20, 20], to: DARK },       // the lamp, the lettering
   { from: [40, 140, 200], to: DARK },     // behind the lotus — see note below
   { from: [150, 150, 150], to: [
@@ -74,8 +93,8 @@ const clustersFor = (DARK: Ink, MID: Ink): { from: Ink; to: Ink }[] => [
   ] }, // mid greys, so edges do not jump
 ]
 
-async function build(DARK: Ink, MID: Ink, OUT: string) {
-  const CLUSTERS = clustersFor(DARK, MID)
+async function build(DARK: Ink, MID: Ink, LINE: boolean, OUT: string) {
+  const CLUSTERS = clustersFor(DARK, MID, LINE)
   const { data, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const { width, height, channels } = info
 
@@ -203,7 +222,7 @@ async function build(DARK: Ink, MID: Ink, OUT: string) {
 
 async function main() {
   for (const v of VARIANTS) {
-    await build(v.dark, v.mid, `public/images/brand/jnu-crest-${v.name}.png`)
+    await build(v.dark, v.mid, !!v.line, `public/images/brand/jnu-crest-${v.name}.png`)
   }
 }
 

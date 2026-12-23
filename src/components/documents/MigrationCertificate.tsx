@@ -15,7 +15,17 @@ import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
  * is coloured, what the registrar typed into it is not.
  */
 
-const MAROON = 'rgb(140,44,32)'
+/**
+ * The form's one red, re-measured off the client's file.
+ *
+ * rgb(140,44,32) came from an earlier reading that included antialiased
+ * edge pixels and so ran dark and brown. Taking only stroke interiors —
+ * pixels whose four neighbours are also ink — the masthead, the Devanagari,
+ * the title and the crest ring all land within 2 of each other, on
+ * rgb(161,44,40) / rgb(161,45,40) / rgb(160,45,40) / rgb(159,45,40), over
+ * 11,000 core pixels for each of the first two. One ink, not four.
+ */
+const MAROON = 'rgb(160,45,40)'
 const VALUE = 'rgb(32,30,31)'
 
 const MARGIN = { left: 9.6, right: 193.9 } as const
@@ -48,10 +58,28 @@ export function MigrationCertificate({
       />
 
       {/* ------------------------------------------------------- header */}
-      <At x={130} y={17.3} w={32} align="right" size={11} color={VALUE} font="serif">
+      {/*
+       * Two faces, two colours, on one line — as the client's file has it.
+       * The label is sans and maroon (part of the printed form); the number
+       * is a wide bold serif in near-black (what the registrar filled in).
+       * Both halves were undersized: the digits measured 14.5mm against the
+       * client's 22.8mm, and the gap between colon and first digit was
+       * 8.9mm against 4.4mm, which disguised how small they were.
+       */}
+      <At x={130} y={17.85} w={28.5} align="right" size={12.3} color={MAROON} font="sans">
         S. No. :
       </At>
-      <At x={162} y={16.6} w={23.2} align="right" size={14} weight={700} color={VALUE} font="serif">
+      <At
+        x={162}
+        y={16.3}
+        w={23.5}
+        align="right"
+        size={18.6}
+        weight={700}
+        color={VALUE}
+        font="numeral"
+        style={{ transform: 'scaleX(1.09)', transformOrigin: '100% 0' }}
+      >
         {doc.serialNo}
       </At>
 
@@ -59,31 +87,69 @@ export function MigrationCertificate({
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(9.5),
-          top: mm(30.4),
-          width: mm(25.7),
-          height: mm(25.7),
+          left: mm(9.33),
+          top: mm(29.76),
+          width: mm(26.31),
+          height: mm(26.31),
           backgroundImage: 'url(/images/brand/jnu-crest-maroon.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
       />
       <DevanagariMasthead doc="migration" x={41} y={27.66} w={153.08} color={MAROON} />
-      <At x={41} y={43.05} w={153.4} align="center" size={36.37} weight={700} font="title" color={MAROON}>
+      {/*
+       * Times Bold squeezed to 76%, not Garamond.
+       *
+       * This line was switched to EB Garamond by analogy with the statement
+       * of marks and never checked against this document. It fails on every
+       * measure: ink coverage 0.234 against the client's 0.281, x-height
+       * over cap 0.662 against 0.705, and a J dropping 0.28 of cap where
+       * the client's drops 0.115. Tinos Bold gives 0.273 and 0.718.
+       *
+       * The giveaway is the proportion. The client sets this line exactly
+       * as wide as the Devanagari above it — both span 152.92mm — on a
+       * 10.77mm cap, so width over cap is 14.2. No normal serif is that
+       * narrow: Tinos Bold and EB Garamond Bold both sit near 18.6. It is
+       * a face condensed to about 76%, which is a thing a word processor
+       * does and a font does not, so it is scaleX here.
+       *
+       * No width, and the transform is anchored left. Unscaled, the line
+       * is 195.6mm — wider than the column — so centring it inside a box
+       * pushes the overflow off the page and the sheet clips it. Anchored
+       * left at the ink's own x and squeezed, it lands on 152.75mm.
+       *
+       * The J still sits nearly flat. The client's drops 1.2mm, and of 19
+       * bold serifs measured none combines a Times-like letterform with
+       * that descent, so matching it would mean drawing the glyph. Noted,
+       * not done.
+       */}
+      <At
+        x={40.59}
+        y={40.4}
+        size={45.44}
+        weight={700}
+        font="serif"
+        color={MAROON}
+        style={{ transform: 'scaleX(0.781)', transformOrigin: '0 0' }}
+      >
         Jodhpur National University
       </At>
 
       {/* -------------------------------------------------------- title */}
       <At
         x={MARGIN.left}
-        y={83.1}
+        y={81.83}
         w={WIDTH}
         align="center"
         size={20}
         weight={700}
         font="serif"
         color={MAROON}
-        style={{ textDecoration: 'underline', textUnderlineOffset: '1.4mm' }}
+        style={{
+          textDecoration: 'underline',
+          textDecorationThickness: '0.4mm',
+          textUnderlineOffset: '0.35mm',
+        }}
       >
         MIGRATION CERTIFICATE
       </At>
