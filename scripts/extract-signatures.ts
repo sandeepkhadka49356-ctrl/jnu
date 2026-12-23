@@ -38,6 +38,8 @@ type Job = {
   /** Search window in millimetres, on the page scaled to 210mm wide. */
   win: { x0: number; y0: number; x1: number; y1: number }
   mode: 'warm' | 'dark'
+  /** Also reject blue-ahead pixels, for a black pen over a navy form. */
+  penOnly?: boolean
 }
 
 const JOBS: Job[] = [
@@ -47,7 +49,12 @@ const JOBS: Job[] = [
      top reaches 195.7. Widening it pulls the maroon "Asstt. Registrar"
      caption into frame, so 'dark' now also demands a neutral pixel. */
   { src: '191.jpg', name: 'asst-registrar', win: { x0: 148, y0: 194, x1: 196, y1: 215 }, mode: 'dark' },
-  { src: '190.jpg', name: 'registrar', win: { x0: 158, y0: 178, x1: 198, y1: 195 }, mode: 'dark' },
+  /* The window has to reach down to the underline's lower-left tail, which
+     starts below the navy "Registrar" caption, so this job also rejects
+     blue-ahead pixels. The old window stopped short on both axes and cut
+     off that tail and the right-hand dot. Coordinates are in the script's
+     own W/210 units; see the note on `ppm` below. */
+  { src: '190.jpg', name: 'registrar', win: { x0: 162, y0: 181.8, x1: 201.7, y1: 199.3 }, mode: 'dark', penOnly: true },
   { src: '188.jpg', name: 'chancellor', win: { x0: 8, y0: 240, x1: 72, y1: 255 }, mode: 'dark' },
   { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 257 }, mode: 'dark' },
 ]
@@ -60,6 +67,8 @@ const DARK = 95
 const BLUE_CAST = 8
 /** Red ahead of blue by this much means the maroon printed form (dark mode). */
 const NEUTRAL_RED = 40
+/** Blue ahead of red by this much means the navy printed form (penOnly jobs). */
+const NEUTRAL_BLUE = 15
 /** ...and red ahead of green, which maroon shows more strongly still. */
 const NEUTRAL_RED_G = 30
 /** Printed at roughly 25-35mm wide; 4x the scan is about 550dpi. */
@@ -68,6 +77,15 @@ const UPSCALE = 4
 async function extract(job: Job, dir: string) {
   const { data, info } = await sharp(join(dir, job.src)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const { width: W, height: H, channels: C } = info
+  /*
+   * Note: W/210 assumes each scan is a full-width A4 page. That is true of
+   * 188/189/191 but NOT of 190, the provisional, which is cropped to its
+   * content and is really 1312px across 184.3mm. Every window above was
+   * tuned in these units against its own scan, so they all land correctly;
+   * "correcting" this to a per-file scale would silently move all five.
+   * Leave it, and keep windows in these units. The millimetre figures the
+   * log prints for 190 read about 14% large for the same reason.
+   */
   const ppm = W / 210
   const px = (mm: number) => Math.round(mm * ppm)
 
@@ -79,7 +97,9 @@ async function extract(job: Job, dir: string) {
    * green signature passes, which a plain warm/cool test would not allow.
    */
   const isNeutral = (i: number) =>
-    data[i] - data[i + 2] < NEUTRAL_RED && data[i] - data[i + 1] < NEUTRAL_RED_G
+    data[i] - data[i + 2] < NEUTRAL_RED &&
+    data[i] - data[i + 1] < NEUTRAL_RED_G &&
+    (!job.penOnly || data[i + 2] - data[i] < NEUTRAL_BLUE)
   const isInk = (i: number) =>
     job.mode === 'warm'
       ? lumAt(i) < 170 && data[i + 2] - data[i] < BLUE_CAST

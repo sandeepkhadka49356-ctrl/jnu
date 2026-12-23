@@ -315,100 +315,15 @@ export function DocumentSheet({
   )
 }
 
-/**
- * A label, a dotted leader, a value, and more dots to the right margin.
- *
- * Both the migration and provisional certificates are forms of this shape.
- * The leader is a dotted bottom border rather than a run of typed periods,
- * so a long name pushes the trailing dots along instead of overrunning them —
- * which is what the typed originals did badly and what the registrar notices.
- */
-export function DottedField({
-  x,
-  y,
-  w,
-  label,
-  /** Width of the dotted run between the label and the value, in millimetres. */
-  lead,
-  value,
-  size,
-  labelColor,
-  valueColor,
-  font = 'serif',
-  labelWeight = 400,
-  valueWeight = 700,
-  labelItalic = false,
-  valueFont,
-}: {
-  x: number
-  y: number
-  w: number
-  label: string
-  lead: number
-  value: React.ReactNode
-  size: number
-  labelColor: string
-  valueColor: string
-  font?: 'sans' | 'serif'
-  labelWeight?: 400 | 700
-  valueWeight?: 400 | 700
-  /** The provisional certificate sets its labels in serif italic. */
-  labelItalic?: boolean
-  /** Defaults to the label's font; the provisional sets values in sans. */
-  valueFont?: 'sans' | 'serif'
-}) {
-  const dots = {
-    borderBottom: `0.35mm dotted ${labelColor}`,
-    alignSelf: 'flex-end' as const,
-    marginBottom: '0.7mm',
-  }
-  return (
-    <div
-      style={{
-        position: 'absolute',
-        left: mm(x),
-        top: mm(y),
-        width: mm(w),
-        display: 'flex',
-        alignItems: 'baseline',
-        fontFamily: font === 'sans' ? 'var(--doc-sans)' : 'var(--doc-serif)',
-        fontSize: `${size}pt`,
-        lineHeight: 1.15,
-        color: labelColor,
-        fontWeight: labelWeight,
-        fontStyle: labelItalic ? 'italic' : undefined,
-        whiteSpace: 'pre',
-      }}
-    >
-      <span>{label}</span>
-      <span style={{ ...dots, flex: '0 0 auto', width: mm(lead) }} />
-      <span
-        style={{
-          color: valueColor,
-          fontWeight: valueWeight,
-          fontStyle: 'normal',
-          fontFamily:
-            valueFont === undefined
-              ? undefined
-              : valueFont === 'sans'
-                ? 'var(--doc-sans)'
-                : 'var(--doc-serif)',
-        }}
-      >
-        {value}
-      </span>
-      <span style={{ ...dots, flex: '1 1 auto' }} />
-    </div>
-  )
-}
 
 /**
  * A leader of separate round dots, positioned by the dots themselves.
  *
- * `DottedField` draws its leader as a CSS `dotted` border, which Chrome
- * renders at a pitch of about twice the border width. The migration
- * certificate's leader is typed periods: 0.68mm across at a 1.49mm pitch,
- * a ratio of 2.2 that no border can produce. It also has to run *under* the
+ * These leaders used to be a CSS `dotted` border, which Chrome renders at
+ * a pitch of about twice the border width. The real documents are typed
+ * periods: 0.68mm across at a 1.49mm pitch on the migration certificate and
+ * 0.76 at 1.29 on the provisional, ratios of 2.2 and 1.7 that no border can
+ * produce. It also has to run *under* the
  * filled-in value rather than stopping for it, which a border in a flex row
  * cannot do either.
  *

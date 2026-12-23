@@ -1,32 +1,191 @@
 'use client'
 
 import type { ProvisionalDoc } from '@/lib/documents/types'
-import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, DottedRun, mm } from './sheet'
 
 /**
  * Provisional certificate, A4 portrait.
  *
- * This one is reconstructed rather than measured straight off, because the
- * specimen photograph is cropped on every side: its content runs to x=0 and
- * to the right-hand edge, which no printed page does. The scale was recovered
- * by matching its content width to the migration certificate's (184.4mm
- * between the same margins), which put its header block within a millimetre
- * of the migration's — the two sheets clearly come from one template family,
- * so that agreement is the evidence the reconstruction is right.
+ * Re-derived from the client's specimen at 7.119 px/mm. The earlier pass
+ * reconstructed this sheet at 6.248 px/mm — 1312px taken as a full 210mm
+ * page — and the vertical layout inherited the resulting 14% error, which is
+ * why the rows used to sit 15.8mm apart against the client's 13.8.
  *
- * What that means in practice: horizontal positions and all type sizes are
- * sound; the vertical origin is inferred. Worth one check against a physical
- * copy before the first production run.
+ * The scan is not a page. It is cropped flush to the content on all four
+ * sides: the leftmost ink is column 0, the rightmost is column 1311, the
+ * S. No. line is clipped by the top edge and note 2's last line by the
+ * bottom. No printed sheet looks like that. Two independent measurements
+ * pin the true scale:
  *
- * Labels are serif italic and the filled values are sans-serif bold, as on
- * the original — an unusual pairing, but it is what the sheet does.
+ *   - The green stamp is one physical rubber stamp, printed on this sheet
+ *     and on the migration certificate, where the scale IS known from real
+ *     page margins. It is 25.41mm there, and 7.119 px/mm is what makes it
+ *     25.4mm here.
+ *   - 1312px at 7.119 spans 184.3mm, exactly the migration's content width.
+ *
+ * So x_mm = 9.6 + px/7.119 and y_mm = 19.04 + py/7.119.
+ *
+ * The horizontal origin is solid. The vertical one is not: with the top of
+ * the scan cut off there is nothing to anchor against, and 19.04 carries
+ * about +-2mm. Every position here is right relative to the others; the
+ * block as a whole may need one uniform nudge once somebody measures a
+ * physical copy from the paper's top edge down to the top of the crest.
+ *
+ * The sheet mixes three faces: the printed form is Times bold italic, the
+ * masthead Times regular, and what the registrar typed in is Arial bold.
  */
 
-const NAVY = 'rgb(21,52,72)'
+/**
+ * The form's one navy.
+ *
+ * rgb(21,52,72) was an earlier reading that ran dark. Eight thick-stroke
+ * samples across six elements of the client's file — the Devanagari
+ * shirorekha, the English masthead, the title, the crest ring, the rule
+ * above the notes, and the labels — all land between rgb(29,63,83) and
+ * rgb(32,64,86). Thin lettering in the same scan reads 36-38; that gradient
+ * with stroke width is JPEG blur, and the thick end is the real ink.
+ */
+const NAVY = 'rgb(30,63,85)'
 const VALUE = 'rgb(29,29,29)'
+
+/** The printed form: Times bold italic, 14.55pt off the long labels. */
+const LABEL_PT = 14.55
+/** What the registrar typed in: Arial bold, 12.8pt. */
+const VALUE_PT = 12.8
+
+/**
+ * Leader dots: 0.76mm across at a 1.286mm pitch.
+ *
+ * A CSS dotted border cannot reach that ratio — Chrome ties its pitch to the
+ * border width — so these are `DottedRun`s. 0.76 rather than the measured
+ * 0.745 because Chrome snaps the tile to whole pixels: of the diameters
+ * tried, it is the only one whose ink holds steady across sub-pixel offsets.
+ */
+const DOT = { pitch: 1.286, dia: 0.76 } as const
 
 const MARGIN = { left: 9.6, right: 193.9 } as const
 const WIDTH = MARGIN.right - MARGIN.left
+
+/**
+ * The eight filled rows.
+ *
+ * `labelY` and `valueY` are box tops, as everywhere in this codebase. The
+ * baselines they produce are the client's: labels at 85.77 / 100.09 / 113.86
+ * / 127.70 / 141.54 / 155.30 / 169.20 / 196.17. `dotY` is the dots' centre
+ * line, one radius above the label baseline — these are typed full stops
+ * resting on it — and each value floats 1.1 to 2.0mm above that, so the
+ * leader runs on underneath it unbroken.
+ *
+ * `valueX` is fixed per row and deliberately not derived. Five rows share a
+ * tab stop near 72.4mm and three do not, while the gap from the label runs
+ * anywhere from 10 to 54mm, so there is no rule to find: it is where the
+ * typist set the carriage. A longer value simply runs further right over
+ * the dots.
+ *
+ * `dotTo` is 193.37 on the five full-width rows — the same x to within a
+ * tenth of a pixel on all five, so that grid is anchored right. The roll,
+ * division and date rows stop early and keep their own phase.
+ */
+const ROWS = [
+  {
+    key: 'roll',
+    label: () => 'Roll No.',
+    pick: (d: ProvisionalDoc) => d.rollNo,
+    labelX: 10.8, labelY: 81.27,
+    dotFrom: 30.17, dotTo: 61.0, dotY: 85.37,
+    valueX: 36.75, valueY: 79.8,
+  },
+  {
+    key: 'candidate',
+    label: () => 'Certified  that',
+    pick: (d: ProvisionalDoc) => d.candidateName,
+    labelX: 10.8, labelY: 95.59,
+    dotFrom: 41.68, dotTo: 193.37, dotY: 99.69,
+    valueX: 72.52, valueY: 94.32,
+  },
+  {
+    key: 'father',
+    label: () => 'of',
+    pick: (d: ProvisionalDoc) => d.fatherName,
+    labelX: 33.3, labelY: 109.36,
+    dotFrom: 39.11, dotTo: 193.37, dotY: 113.46,
+    valueX: 72.27, valueY: 108.19,
+  },
+  {
+    key: 'mother',
+    label: () => 'of',
+    pick: (d: ProvisionalDoc) => d.motherName,
+    labelX: 10.8, labelY: 123.2,
+    /* This row's leader runs on its own 1.299mm grid and starts with the
+       full stop after "of". Measured, not a stray: the fit is regular to
+       within 0.15px across the whole run. */
+    dotFrom: 15.44, dotTo: 193.37, dotY: 127.3, pitch: 1.299,
+    valueX: 72.07, valueY: 121.83,
+  },
+  {
+    key: 'programme',
+    label: () => 'appeared  at  the',
+    pick: (d: ProvisionalDoc) => d.programme,
+    labelX: 10.75, labelY: 137.04,
+    dotFrom: 46.83, dotTo: 193.37, dotY: 141.14,
+    /* Rides 0.6mm higher above its dots than any other row. Measured, kept. */
+    valueX: 72.38, valueY: 135.0,
+  },
+  {
+    key: 'session',
+    label: () => 'Examination  in',
+    pick: (d: ProvisionalDoc) => d.examSession,
+    labelX: 10.8, labelY: 150.8,
+    dotFrom: 46.81, dotTo: 193.37, dotY: 154.9,
+    valueX: 72.52, valueY: 149.24,
+  },
+  {
+    key: 'division',
+    label: () => 'and was declared passed in :',
+    pick: (d: ProvisionalDoc) => d.division,
+    labelX: 10.75, labelY: 164.7,
+    /* Stops 0.72mm short of the "D" of the fixed word "Division." */
+    dotFrom: 71.61, dotTo: 174.37, dotY: 168.8,
+    valueX: 91.96, valueY: 163.53,
+  },
+  {
+    key: 'date',
+    label: (d: ProvisionalDoc) => `${d.place}, Dated`,
+    pick: (d: ProvisionalDoc) => d.dated,
+    labelX: 10.7, labelY: 191.67,
+    dotFrom: 45.06, dotTo: 82.33, dotY: 195.77,
+    valueX: 53.89, valueY: 190.59,
+  },
+] as const
+
+function Row({ row, doc }: { row: (typeof ROWS)[number]; doc: ProvisionalDoc }) {
+  return (
+    <>
+      <At
+        x={row.labelX}
+        y={row.labelY}
+        size={LABEL_PT}
+        weight={700}
+        font="serif"
+        color={NAVY}
+        style={{ fontStyle: 'italic' }}
+      >
+        {row.label(doc)}
+      </At>
+      <DottedRun
+        from={row.dotFrom}
+        to={row.dotTo}
+        y={row.dotY}
+        color={NAVY}
+        pitch={'pitch' in row ? row.pitch : DOT.pitch}
+        dia={DOT.dia}
+      />
+      <At x={row.valueX} y={row.valueY} size={VALUE_PT} weight={700} font="sans" color={VALUE}>
+        {row.pick(doc)}
+      </At>
+    </>
+  )
+}
 
 export function ProvisionalCertificate({
   doc,
@@ -35,21 +194,16 @@ export function ProvisionalCertificate({
   doc: ProvisionalDoc
   className?: string
 }) {
-  const field = {
-    size: 13,
-    labelColor: NAVY,
-    valueColor: VALUE,
-    labelItalic: true,
-    valueFont: 'sans' as const,
-    lead: 7,
-  }
   return (
     <DocumentSheet kind="provisional" className={className}>
       {/* ------------------------------------------------------- header */}
-      <At x={127} y={10.9} w={32} align="right" size={11} color={VALUE} font="serif">
+      {/* Both halves are Arial here, unlike the migration certificate, where
+          the label is sans and the digits a wide bold serif. Label regular
+          in the form's navy, digits bold in the fill-in black. */}
+      <At x={145.73} y={12.63} w={20} size={12.25} color={NAVY} font="sans">
         S. No. :
       </At>
-      <At x={159} y={10.2} w={23.3} align="right" size={14} weight={700} color={VALUE} font="serif">
+      <At x={165.26} y={11.63} w={19} size={14.5} weight={700} color={VALUE} font="sans">
         {doc.serialNo}
       </At>
 
@@ -57,153 +211,186 @@ export function ProvisionalCertificate({
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(9.6),
-          top: mm(27.5),
-          width: mm(25.7),
-          height: mm(25.7),
+          left: mm(10.7),
+          top: mm(31.6),
+          width: mm(23.4),
+          height: mm(23.4),
           backgroundImage: 'url(/images/brand/jnu-crest-navy.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
       />
+      {/* Placed from the client's scan at 7.119 px/mm. The 39.86 / 15.85 /
+          168.54 that an earlier comment here rejected were the right pixels
+          read at the wrong 6.248, as was its "rows 15.9mm apart". */}
+      <DevanagariMasthead doc="provisional" x={44.6} y={32.9} w={148.1} color={NAVY} />
       {/*
-       * Kept at this document's own box, not at the 39.86 / 15.85 / 168.54
-       * measured off the client's file. The rest of this layout still comes
-       * from the earlier photograph and does not agree with that file — its
-       * rows are 15.9mm apart there against 14.1 here — so moving only the
-       * masthead would make the sheet less consistent, not more. The glyphs
-       * improve; the geometry waits for the layout to be re-derived whole.
+       * Times regular, and the J sits flat on the baseline.
+       *
+       * This line was EB Garamond, and that is what dragged a tail below the
+       * J: EB Garamond drops it 0.28 of cap height. The client's J descends
+       * 0.016 of cap, which is to say not at all. That is the opposite of
+       * the migration certificate, whose J hooks 1.4mm down and had to be
+       * drawn as an outline — do not bring `CapitalJ` here.
+       *
+       * Tinos Regular matches on every scale-free ratio: width/cap 17.49
+       * against 16.95, J/N width 0.522 against 0.516, N/cap 1.031 against
+       * 1.049, ink 1.49 against 1.54. Bold carries nearly twice the ink.
+       * The line is centred under the Devanagari at 98.3% of its width, not
+       * set to match it as the migration's is.
        */}
-      <DevanagariMasthead doc="provisional" x={45.5} y={25.22} w={146} color={NAVY} />
-      <At x={46.5} y={42.12} w={144} align="center" size={34.83} font="title" color={NAVY}>
+      <At
+        x={46.07}
+        y={45.45}
+        w={144}
+        align="center"
+        size={36.8}
+        font="serif"
+        color={NAVY}
+        style={{ letterSpacing: '-0.08mm', whiteSpace: 'nowrap' }}
+      >
         Jodhpur National University
       </At>
 
       {/* -------------------------------------------------------- title */}
+      {/* Sits 1.9mm right of the content centre on the client's sheet, and
+          its underline is 0.3mm thick, not the 0.56 a default rule gives. */}
       <At
-        x={MARGIN.left}
-        y={63.65}
+        x={11.54}
+        y={65.53}
         w={WIDTH}
         align="center"
-        size={17.5}
+        size={18}
         weight={700}
         font="serif"
         color={NAVY}
-        style={{ textDecoration: 'underline', textUnderlineOffset: '1.4mm' }}
+        style={{
+          textDecoration: 'underline',
+          textDecorationThickness: '0.3mm',
+          textUnderlineOffset: '0.6mm',
+        }}
       >
         PROVISIONAL CERTIFICATE
       </At>
 
       {/* ------------------------------------------------------- fields */}
-      <DottedField {...field} x={MARGIN.left} y={80.26} w={62} label="Roll No." value={doc.rollNo} />
-      <DottedField {...field} x={MARGIN.left} y={96.9} w={WIDTH} label="Certified  that" value={doc.candidateName} />
+      {ROWS.map((row) => (
+        <Row key={row.key} row={row} doc={doc} />
+      ))}
 
       {/*
-        "Son / Daughter of ……" — the original stacks the two words at the left
-        with a single rule running from "of", and the father's name on that
-        rule. Reproduced as a stacked label rather than a slash, as printed.
-      */}
-      <At x={MARGIN.left} y={112.69} size={13} font="serif" color={NAVY} style={{ fontStyle: 'italic', textDecoration: 'underline' }}>
+       * "Son / Daughter of ..." — the two words stack at the left margin and
+       * the father's name runs on the leader from "of", which shares Son's
+       * baseline. The line under "Son" is a separate 19.8mm rule, not an
+       * underline: it is three times the width of the word itself and stops
+       * 3.8mm short of the "of".
+       */}
+      <At x={10.8} y={109.36} size={LABEL_PT} weight={700} font="serif" color={NAVY} style={{ fontStyle: 'italic' }}>
         Son
       </At>
-      <At x={MARGIN.left} y={120.21} size={13} font="serif" color={NAVY} style={{ fontStyle: 'italic' }}>
-        Daughter
-      </At>
-      <DottedField {...field} x={31} y={112.69} w={MARGIN.right - 31} label="of" value={doc.fatherName} />
-      <DottedField {...field} x={MARGIN.left} y={128.22} w={WIDTH} label="of" value={doc.motherName} />
-
-      <DottedField {...field} x={MARGIN.left} y={143.26} w={WIDTH} label="appeared  at  the" value={doc.programme} />
-      <DottedField {...field} x={MARGIN.left} y={159.43} w={WIDTH} label="Examination  in" value={doc.examSession} />
-
-      {/* The division line ends in a fixed word, so the dots stop short. */}
-      <DottedField
-        {...field}
-        x={MARGIN.left}
-        y={175.65}
-        w={WIDTH - 22}
-        label="and was declared passed in :"
-        value={doc.division}
-      />
-      <At x={MARGIN.right - 22} y={175.65} size={13} font="serif" color={NAVY} style={{ fontStyle: 'italic' }}>
-        Division.
-      </At>
-
-      {/* --------------------------------------------- seal and signature */}
-      {/*
-       * The green crest is shared with the migration certificate, and it was
-       * regenerated as line art: the office's stamp is a ring of separate
-       * saw-teeth around white paper, not the filled disc it used to be. Its
-       * one flat green is baked into the asset now — rgb(192,222,195) read
-       * off this sheet's own stamp, within 2 of the migration's — so the
-       * 0.45 opacity that used to stand in for it is gone, and would wash
-       * the new artwork out to nothing.
-       *
-       * Re-measured against the specimen while doing so: the stamp is 29mm
-       * across here and sits at 118.8, 177.0, not the 26mm at 112, 175.6
-       * this had.
-       */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(118.47),
-          top: mm(176.65),
-          width: mm(29.58),
-          height: mm(29.58),
+          left: mm(9.74),
+          top: mm(114.42),
+          width: mm(19.8),
+          height: mm(0.4),
+          background: NAVY,
+        }}
+      />
+      <At x={9.6} y={114.7} size={LABEL_PT} weight={700} font="serif" color={NAVY} style={{ fontStyle: 'italic' }}>
+        Daughter
+      </At>
+
+      {/* Right-aligned to the margin, where the division leader stops. */}
+      <At
+        x={163.9}
+        y={164.7}
+        w={30}
+        align="right"
+        size={LABEL_PT}
+        weight={700}
+        font="serif"
+        color={NAVY}
+        style={{ fontStyle: 'italic' }}
+      >
+        Division.
+      </At>
+
+      {/* --------------------------------------------- seal and signature */}
+      {/* 25.4mm across — the same physical stamp as the migration's, which
+          is how this sheet's scale was pinned. */}
+      <div
+        aria-hidden
+        style={{
+          position: 'absolute',
+          left: mm(113.71),
+          top: mm(174.47),
+          width: mm(26),
+          height: mm(26),
           backgroundImage: 'url(/images/brand/jnu-crest-green.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
         }}
       />
       {doc.signatureUrl ? (
+        /* The box carries the asset's own 2.23 aspect ratio, so `contain`
+           has nothing to letterbox. It was 36x13, which shrank a signature
+           the extractor had already cut short. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={doc.signatureUrl}
           alt=""
-          style={{ position: 'absolute', left: mm(150), top: mm(180.6), width: mm(36), height: mm(13), objectFit: 'contain' }}
+          style={{ position: 'absolute', left: mm(152.46), top: mm(179.46), width: mm(33.15), height: mm(14.89), objectFit: 'contain' }}
         />
       ) : null}
-      <At x={150} y={193.1} w={43.9} align="right" size={13} font="serif" color={NAVY} style={{ fontStyle: 'italic' }}>
+      {/* Bold italic like the other labels, centred under the signature and
+          sharing the "Dated" baseline. */}
+      <At
+        x={149.1}
+        y={191.67}
+        w={40}
+        align="center"
+        size={LABEL_PT}
+        weight={700}
+        font="serif"
+        color={NAVY}
+        style={{ fontStyle: 'italic' }}
+      >
         {doc.signatory}
       </At>
-
-      <DottedField
-        {...field}
-        x={MARGIN.left}
-        y={193.1}
-        w={75}
-        label={`${doc.place}, Dated`}
-        lead={2}
-        value={doc.dated}
-      />
 
       {/* --------------------------------------------------------- notes */}
       <div
         style={{
           position: 'absolute',
-          left: mm(MARGIN.left),
-          top: mm(224.47),
-          width: mm(WIDTH),
-          height: '0.35mm',
+          left: mm(10.93),
+          top: mm(206.7),
+          width: mm(182.75),
+          height: '0.55mm',
           background: NAVY,
         }}
       />
-      <At x={46} y={231.85} size={12} font="serif" color={NAVY}>
+      <At x={53.65} y={213.15} size={13} font="serif" color={NAVY}>
         Notes :
       </At>
+      {/* 13pt, not 12: every word measures 1.087x ours. The measure is set so
+          the client's own line breaks fall where theirs do — note 1 after
+          "issued to", note 2 after "preparation of" and "afterwards, the". */}
       <div
         style={{
           position: 'absolute',
-          left: mm(60),
-          top: mm(231.85),
-          width: mm(131),
+          left: mm(68.03),
+          top: mm(213.38),
+          width: mm(125.7),
           fontFamily: 'var(--doc-serif)',
-          fontSize: '12pt',
+          fontSize: '13pt',
           color: NAVY,
         }}
       >
         {doc.notes.map((note, i) => (
-          <div key={i} style={{ position: 'relative', paddingLeft: mm(7), lineHeight: '5.3mm', marginBottom: mm(6.85) }}>
+          <div key={i} style={{ position: 'relative', paddingLeft: mm(6.4), lineHeight: '5.13mm', marginBottom: mm(4.98) }}>
             <span style={{ position: 'absolute', left: 0 }}>{`${i + 1}.`}</span>
             {note}
           </div>

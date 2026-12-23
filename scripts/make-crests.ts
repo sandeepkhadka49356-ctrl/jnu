@@ -72,7 +72,14 @@ const VARIANTS: { name: string; dark: Ink; mid: Ink; line?: boolean }[] = [
      neighbours, so no antialiased edges) across the client's masthead,
      Devanagari, title and crest ring — four elements agreeing within 2. */
   { name: 'maroon', dark: [160, 45, 40], mid: [173, 104, 95], line: true },
-  { name: 'navy', dark: [21, 52, 72], mid: [87, 109, 124] },
+  /* Line art, like maroon and green — the provisional's crest is a
+     saw-tooth ring around white paper, not the filled disc this used to
+     produce. The ink is lighter than the rgb(21,52,72) assumed before:
+     eight thick-stroke readings off the client's provisional (Devanagari
+     bar, English masthead, title, crest ring, rule, labels) land between
+     rgb(29,63,83) and rgb(32,64,86). Thin lettering in the same scan reads
+     36-38, which is JPEG blur on thin strokes, not a second ink. */
+  { name: 'navy', dark: [30, 63, 85], mid: [93, 118, 134], line: true },
   /* The office's rubber stamp is line art, not a filled disc: a saw-tooth
      ring of separate teeth around white paper. Without `line` the orange
      rays map to ink and close the gaps, which is why this one used to
