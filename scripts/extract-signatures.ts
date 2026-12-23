@@ -40,6 +40,8 @@ type Job = {
   mode: 'warm' | 'dark'
   /** Also reject blue-ahead pixels, for a black pen over a navy form. */
   penOnly?: boolean
+  /** Take alpha only inside the window, so the 3px pad cannot pull in a neighbour. */
+  clip?: boolean
 }
 
 const JOBS: Job[] = [
@@ -56,7 +58,10 @@ const JOBS: Job[] = [
      own W/210 units; see the note on `ppm` below. */
   { src: '190.jpg', name: 'registrar', win: { x0: 162, y0: 181.8, x1: 201.7, y1: 199.3 }, mode: 'dark', penOnly: true },
   { src: '188.jpg', name: 'chancellor', win: { x0: 8, y0: 240, x1: 72, y1: 255 }, mode: 'dark' },
-  { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 257 }, mode: 'dark' },
+  /* The stroke runs to 259.3mm and the window stopped at 257, so the tail
+     and the right-hand terminal were cut off. Reaching far enough brings
+     the caption's ascenders within the 3px pad, hence `clip`. */
+  { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 259.4 }, mode: 'dark', clip: true },
 ]
 
 /** Lighter than this is paper or watermark. */
@@ -138,7 +143,10 @@ async function extract(job: Job, dir: string) {
       const o = (y * w + x) * 4
       const lum = lumAt(i)
       let alpha = 0
-      if (job.mode === 'warm' ? data[i + 2] - data[i] < BLUE_CAST : isNeutral(i)) {
+      const inside =
+        !job.clip ||
+        (x + x0 >= x0w && x + x0 < x1w && y + y0 >= y0w && y + y0 < y1w)
+      if (inside && (job.mode === 'warm' ? data[i + 2] - data[i] < BLUE_CAST : isNeutral(i))) {
         alpha = Math.round(255 * Math.min(1, Math.max(0, (LIGHT - lum) / (LIGHT - DARK))))
       }
       if (alpha > 0) inked++

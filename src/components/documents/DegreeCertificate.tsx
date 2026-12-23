@@ -6,27 +6,79 @@ import { At, DevanagariMasthead, DocumentSheet, mm } from './sheet'
 /**
  * Degree / Diploma certificate, A4 portrait.
  *
- * Positions and colours are measured from the client's specimen at
- * 5.400 px/mm — see scripts/measure-specimen.ts. Unlike the statement of
- * marks, this sheet IS centred on the page's own axis (105mm), and it is the
- * only one of the four that prints colour: a sky-blue header band and an
- * amber footer band, both full-bleed on the original.
+ * Measured from the client's specimen at 5.400 px/mm. Unlike the provisional,
+ * this scan IS a full A4 page — its ink reaches all four edges only because
+ * the header and footer colour bands are full-bleed by design, and 1134px
+ * over 210mm is 5.400 exactly, with the aspect at 0.709 against A4's 0.707.
+ * It is the coarsest of the four specimens, though: one pixel is 0.185mm, so
+ * sizes here are good to about a fifth of a millimetre rather than a twentieth.
  *
- * The body is set in a chancery italic, as the specimen is. Two fields are
- * written into ruled gaps rather than onto a line of their own — the
- * candidate's name and the division — because that is how the original
- * reads, and a registrar comparing a new print against an old one is
- * checking exactly that kind of detail.
+ * This sheet is the odd one out in three ways.
+ *
+ * It prints in colour, and the footer is not a band but a curved swoosh —
+ * the amber edge runs 273.4mm at the left margin, dips to 282.6 at x=62 and
+ * rises to 273.1 at the right. A rectangle, which is what this used to draw,
+ * is the one shape it is not.
+ *
+ * It uses two script faces at once. The flowing sentences are a copperplate
+ * (Edwardian Script ITC on the original, Great Vibes here — see fonts.ts);
+ * the all-caps runs, including the award name, are a chancery, which URW
+ * Z003 matches well. Setting the sentences in the chancery, as this did, put
+ * a face with a 1.5x too-large x-height and half the slant on the body of
+ * the certificate.
+ *
+ * And its crest is the colour artwork rather than a single-ink tint, in a
+ * brighter palette than our source file — so it gets its own variant rather
+ * than sharing `jnu-crest.png`, which the site's favicons also use.
  */
 
 /** Measured off the specimen rather than guessed from the design. */
-const BLUE = 'rgb(90,190,224)'
-const AMBER = 'rgb(248,169,38)'
+const BLUE = 'rgb(91,191,225)'
+const AMBER = 'rgb(248,171,41)'
 const INK = 'rgb(32,30,31)'
+/**
+ * The copperplate body reads lighter than the solid ink elsewhere. Thick
+ * strokes on this sheet (the display lines, the signature captions) measure
+ * 32-40; the script's own interiors sit at rgb(46,43,42) across five lines,
+ * and the captions agree, so it is the script that is lighter, not the scan.
+ */
+const SCRIPT_INK = 'rgb(45,42,41)'
 /** The honorific is printed in violet on the specimen; the name beside it is not. */
-const VIOLET = 'rgb(64,53,113)'
+const VIOLET = 'rgb(62,46,120)'
 
-const BAND = { blueTo: 37.6, amberFrom: 273.3 } as const
+const BAND = { blueTo: 37.7 } as const
+
+/**
+ * The amber swoosh's top edge, sampled every 40px across the page.
+ *
+ * Straight chords between these points stay within 0.03mm of the measured
+ * curve, which is well inside a pixel here.
+ */
+const SWOOSH: [number, number][] = [
+  [0, 273.4], [7.41, 275.53], [14.81, 277.41], [22.22, 278.95], [29.63, 280.17],
+  [37.04, 281.15], [44.44, 281.88], [51.85, 282.4], [59.26, 282.63], [66.67, 282.6],
+  [74.07, 282.42], [81.48, 282.15], [88.89, 281.81], [96.3, 281.4], [103.7, 280.9],
+  [111.11, 280.35], [118.52, 279.71], [125.93, 279.07], [133.33, 278.37],
+  [140.74, 277.62], [148.15, 276.91], [155.56, 276.2], [162.96, 275.52],
+  [170.37, 274.84], [177.78, 274.29], [185.19, 273.79], [192.59, 273.44],
+  [200, 273.24], [207.41, 273.12], [210, 273.1],
+]
+const SWOOSH_CLIP = `polygon(${SWOOSH.map(([x, y]) => `${x}mm ${y}mm`).join(',')},210mm 297mm,0mm 297mm)`
+
+/** The copperplate body hand. 20.5pt fits the client's five long lines. */
+const SCRIPT_PT = 20.5
+/** Great Vibes' baseline, measured inside `At` at lineHeight 1.15. */
+const SCRIPT_BASE = 0.9628 * ((SCRIPT_PT * 25.4) / 72)
+/**
+ * Great Vibes sits 1.74mm higher in its line than the original's copperplate
+ * does, so a shared baseline is not a shared position. The figure is the
+ * vertical shift that maximises row-profile correlation against the client's
+ * file, which five lines agree on (1.67 to 1.85mm at correlations of 0.98+).
+ * It is a property of the substitution, not of the layout.
+ */
+const SCRIPT_FIT = 1.74
+/** Box top for a copperplate line, from the baseline the specimen puts it on. */
+const script = (baseline: number) => baseline - SCRIPT_BASE + SCRIPT_FIT
 
 /**
  * The establishment and recognition sentence in the header band.
@@ -42,43 +94,62 @@ const ESTABLISHMENT_LINES = [
   'of Govt. of Rajasthan and is recognised as per Sec.2(f) of the U.G.C. Act,1956',
 ]
 
-/** A value written into a ruled gap, with the rule drawn under it. */
+/**
+ * A value written into a ruled gap.
+ *
+ * The value floats ABOVE the rule rather than sitting on it — 1.6mm over it
+ * for the name, 2.3mm for the division — and it is not centred on the rule
+ * either: the name is set left at a fixed x, the division sits about 1.2mm
+ * left of its gap's centre. Both are the registrar's own chancery hand, not
+ * the printed copperplate around them.
+ */
 function Ruled({
-  x,
-  y,
-  w,
+  ruleX,
+  ruleW,
   ruleY,
-  children,
+  ruleH = 0.34,
+  textX,
+  textW,
+  y,
+  align = 'left',
   size,
-  font = 'script',
+  children,
 }: {
-  x: number
-  y: number
-  w: number
-  /** Measured off the specimen, not derived from the font size. */
+  ruleX: number
+  ruleW: number
+  /** Top of the rule, in mm. */
   ruleY: number
-  children: React.ReactNode
+  ruleH?: number
+  textX: number
+  textW?: number
+  /** Box top of the value, in mm — not its baseline. */
+  y: number
+  align?: 'left' | 'center'
   size: number
-  font?: 'script' | 'serif'
+  children: React.ReactNode
 }) {
   return (
     <>
-      <At x={x} y={y} w={w} align="center" size={size} font={font} color={INK}>
+      <At x={textX} y={y} w={textW} align={align} size={size} font="script" color={INK}>
         {children}
       </At>
       <div
         style={{
           position: 'absolute',
-          left: mm(x),
+          left: mm(ruleX),
           top: mm(ruleY),
-          width: mm(w),
-          height: '0.3mm',
+          width: mm(ruleW),
+          height: mm(ruleH),
           background: INK,
         }}
       />
     </>
   )
 }
+
+/** Shrink a value rather than let it run past its rule. */
+const fit = (text: string, full: number, maxChars: number) =>
+  text.length > maxChars ? Math.max(full * (maxChars / text.length), full * 0.55) : full
 
 export function DegreeCertificate({
   doc,
@@ -94,125 +165,189 @@ export function DegreeCertificate({
       <div
         style={{
           position: 'absolute',
-          left: 0,
-          right: 0,
-          top: mm(BAND.amberFrom),
-          bottom: 0,
+          inset: 0,
           background: AMBER,
+          clipPath: SWOOSH_CLIP,
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
         }}
       />
 
       {/* ---------------------------------------------- header, in band */}
+      {/* The crest is an ellipse here, 32.3 by 25.6mm — the artwork is
+          stretched on the original, so `100% 100%` rather than `contain`. */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(8),
-          top: mm(2.4),
-          width: mm(22),
-          height: mm(22),
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
-          backgroundSize: 'contain',
+          left: mm(11.7),
+          top: mm(0.93),
+          width: mm(32.3),
+          height: mm(25.6),
+          backgroundImage: 'url(/images/brand/jnu-crest-degree.png)',
+          backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
-          backgroundPosition: 'center',
         }}
       />
-      <DevanagariMasthead doc="degree" x={51.11} y={1.85} w={149.08} color="#fff" />
-      <At x={30} y={13.4} w={172} align="center" size={23} weight={700} font="sans" color="#fff">
+      <DevanagariMasthead doc="degree" x={50.95} y={1.27} w={159.3} color="#fff" />
+      {/*
+       * EB Garamond Bold, stretched, not Arial Bold.
+       *
+       * Of eight faces probed, only the Garamonds carry both this line's deep
+       * J (0.30 of cap, where Arimo and Tinos drop 0.02) and its low x-height
+       * (0.605 of cap against Arimo's 0.755). Per-glyph widths then run 1.10
+       * to 1.17 times EB Garamond's, uniformly, which is a stretch rather
+       * than letter-spacing. The hairline stroke in the band colour erodes
+       * the bold back toward the specimen's lighter stems.
+       */}
+      <At
+        x={30.65}
+        y={13.6}
+        w={190}
+        align="center"
+        size={28.5}
+        weight={700}
+        font="title"
+        color="#fff"
+        style={{
+          transform: 'scaleX(1.146)',
+          transformOrigin: '50% 0',
+          WebkitTextStroke: `0.07mm ${BLUE}`,
+        }}
+      >
         Jodhpur National University
       </At>
+      {/* White, not near-black, and set about 1.12x wide with tracking —
+          both lines agree on that ratio to within 0.2%. */}
       {ESTABLISHMENT_LINES.map((line, i) => (
-        <At key={i} x={3} y={27.3 + i * 5.2} w={204} align="center" size={9.5} weight={700} color="#1b1b1b">
+        <At
+          key={i}
+          x={i === 0 ? 3.75 : 2.54}
+          y={27.36 + i * 5.17}
+          w={204}
+          align="center"
+          size={11}
+          weight={700}
+          color="#fff"
+          letterSpacing={0.179}
+          style={{ transform: 'scaleX(1.12)', transformOrigin: '50% 0' }}
+        >
           {line}
         </At>
       ))}
 
       {/* ------------------------------------------- numbers under band */}
-      <At x={9.6} y={39.3} size={9} color={INK}>
+      {/* Both bold, and the label is set in a different face from the digits
+          — a sans label against Cambria-like figures, as on the migration. */}
+      <At x={9.7} y={38.45} size={11.5} font="numeral" weight={700} color={INK}>
         {doc.rollAndYear}
       </At>
-      <At x={120} y={39.3} w={79.4} align="right" size={9} color={INK}>
-        {`Enrollment No. : ${doc.enrollmentNo}`}
+      <At x={120} y={39.33} w={50.4} align="right" size={9} weight={700} color={INK}>
+        Enrollment No. :
+      </At>
+      <At x={170} y={38.61} w={29.44} align="right" size={11} font="numeral" weight={700} color={INK}>
+        {doc.enrollmentNo}
       </At>
 
       {/* ------------------------------------------------------ the body */}
-      <At x={13} y={43.6} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         We, the Chancellor, the Vice- Chancellor
       </At>
-      <At x={13} y={63.1} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(66.1)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and
       </At>
-      <At x={13} y={73.8} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(81.06)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         the Members of Academic Council
       </At>
-      <At x={13} y={91.1} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(96.13)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         do hereby certify that
       </At>
 
-      <At x={30.7} y={104.6} size={17} font="script" color={VIOLET}>
+      <At x={27.4} y={script(110.98)} size={SCRIPT_PT} font="round" color={VIOLET}>
         Mr.  /  Ms.
       </At>
-      <Ruled x={59.1} y={104.6} w={120.7} ruleY={112.4} size={17}>
+      <Ruled
+        ruleX={59.1} ruleW={120.7} ruleY={112.37} ruleH={0.35}
+        textX={77.6} y={110.98 - 0.8928 * ((21 * 25.4) / 72)} align="left"
+        size={fit(doc.candidateName, 21, 33)}
+      >
         {doc.candidateName}
       </Ruled>
 
-      <At x={13} y={121.1} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(126.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         has undergone the prescribed programme of study at
       </At>
 
-      {/* "… and was placed in [FIRST] Division." — one line, gap in the middle. */}
-      <At x={14.3} y={136.4} size={17} font="script" color={INK}>
-        JODHPUR NATIONAL UNIVERSITY and was placed in
+      {/* One printed line with a ruled gap in it. The university's name is
+          the chancery, the words around it the copperplate, and all three
+          pieces share a baseline. */}
+      <At x={14.3} y={142.4 - 0.8928 * ((17.7 * 25.4) / 72)} size={17.7} font="script" color={SCRIPT_INK}>
+        JODHPUR NATIONAL UNIVERSITY
       </At>
-      <Ruled x={149.4} y={136.4} w={24.5} ruleY={143.4} size={17} font="serif">
+      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+        and was placed in
+      </At>
+      <Ruled
+        ruleX={149.4} ruleW={24.6} ruleY={143.08} ruleH={0.32}
+        textX={148.2} textW={24.5} y={140.98 - 0.8928 * ((17 * 25.4) / 72)} align="center"
+        size={fit(doc.division, 17, 7)}
+      >
         {doc.division}
       </Ruled>
-      <At x={176} y={136.4} size={17} font="script" color={INK}>
+      <At x={174.5} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         Division.
       </At>
 
-      <At x={13} y={149.8} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(156.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         He / She has been found eligible for the Award of The Degree of
       </At>
 
-      <At x={13} y={164.3} w={184} align="center" size={26} font="serif" color={INK} style={{ fontStyle: 'italic' }}>
+      {/* The three display lines are the chancery in caps, all at one size —
+          the specimen does not set the date smaller, as this used to. */}
+      <At x={13.19} y={163.09} w={184} align="center" size={29} font="script" color={INK}>
         {doc.awardName}
       </At>
       {doc.awardAbbr ? (
-        <At x={13} y={177.4} w={184} align="center" size={26} font="serif" color={INK} style={{ fontStyle: 'italic' }}>
+        <At x={10.04} y={175.69} w={184} align="center" size={29} font="script" color={INK}>
           {doc.awardAbbr}
         </At>
       ) : null}
 
-      <At x={13} y={190.1} w={184} align="center" size={17} font="script" color={INK}>
+      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
         and conferred the same at the Examination held on
       </At>
-      <At x={13} y={202.6} w={184} align="center" size={22} font="serif" color={INK} style={{ fontStyle: 'italic' }}>
+      <At x={7.35} y={199.94} w={184} align="center" size={29} font="script" color={INK}>
         {doc.examHeldOn}
       </At>
 
       {/* ----------------------------------------- seal and signatories */}
+      {/* Far larger and far fainter than it was: 57mm across at 0.14, where
+          this had 34mm at 0.5. */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(88),
-          top: mm(226),
-          width: mm(34),
-          height: mm(34),
-          opacity: 0.5,
-          backgroundImage: 'url(/images/brand/jnu-crest.png)',
-          backgroundSize: 'contain',
+          left: mm(72.9),
+          top: mm(219.6),
+          width: mm(57.1),
+          height: mm(58.5),
+          opacity: 0.14,
+          backgroundImage: 'url(/images/brand/jnu-crest-degree.png)',
+          backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
         }}
       />
 
       {doc.chancellorSignatureUrl ? (
+        /* Both boxes carry their asset's own aspect ratio, so `contain` has
+           nothing to letterbox. The Chancellor's was being shrunk to 0.86 by
+           a box 5mm too narrow; the Vice-Chancellor's asset was cropped by
+           its extraction window and then blown up 1.46x to fill one. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src={doc.chancellorSignatureUrl}
           alt=""
-          style={{ position: 'absolute', left: mm(14), top: mm(244), width: mm(40), height: mm(11), objectFit: 'contain' }}
+          style={{ position: 'absolute', left: mm(13.33), top: mm(242.78), width: mm(45.19), height: mm(12.78), objectFit: 'contain' }}
         />
       ) : null}
       {doc.viceChancellorSignatureUrl ? (
@@ -220,18 +355,49 @@ export function DegreeCertificate({
         <img
           src={doc.viceChancellorSignatureUrl}
           alt=""
-          style={{ position: 'absolute', left: mm(152), top: mm(244), width: mm(42), height: mm(11), objectFit: 'contain' }}
+          style={{ position: 'absolute', left: mm(149.81), top: mm(252.41), width: mm(32.78), height: mm(7.41), objectFit: 'contain' }}
         />
       ) : null}
 
-      <At x={13.1} y={255.4} size={12} weight={700} color={INK}>
+      {/* A condensed, right-leaning bold sans. Arimo cannot match its width
+          and its height at once — 12pt fits the width and misses the cap by
+          1.43x — so it is set at the true height and squeezed to the width. */}
+      <At
+        x={12.78}
+        y={258.36}
+        size={17}
+        weight={700}
+        color={INK}
+        style={{ transform: 'scaleX(0.711) skewX(-10.5deg)', transformOrigin: `0 ${mm(5.46)}` }}
+      >
         Chancellor/Chairperson
       </At>
-      <At x={120} y={255.4} w={73.9} align="right" size={12} weight={700} color={INK}>
+      <At
+        x={119.5}
+        y={259}
+        w={74.18}
+        align="right"
+        size={17}
+        weight={700}
+        color={INK}
+        style={{ transform: 'scaleX(0.706) skewX(-10.5deg)', transformOrigin: `100% ${mm(5.46)}` }}
+      >
         Vice-Chancellor/President
       </At>
-      <At x={12.6} y={268.2} size={8.5} weight={700} color={INK}>
-        {`Date of Issue :  ${doc.dateOfIssue}`}
+      {/* Two faces again: a sans label and serif figures, and both bigger
+          than the 8.5pt this carried. */}
+      <At
+        x={12.45}
+        y={268.02}
+        size={9.8}
+        weight={700}
+        color={INK}
+        style={{ transform: 'scaleX(0.92)', transformOrigin: `0 ${mm(3.15)}` }}
+      >
+        Date of Issue :
+      </At>
+      <At x={36} y={267.56} size={11} weight={700} font="numeral" color={INK} letterSpacing={0.13}>
+        {doc.dateOfIssue}
       </At>
     </DocumentSheet>
   )

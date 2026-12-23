@@ -66,7 +66,16 @@ const WHITE: Ink = [255, 255, 255]
  * 1.00 annulus. Same artwork, different rendering, so it is a flag here
  * rather than a second source file.
  */
-const VARIANTS: { name: string; dark: Ink; mid: Ink; line?: boolean }[] = [
+const VARIANTS: {
+  name: string
+  dark: Ink
+  mid: Ink
+  line?: boolean
+  /** Full per-cluster output, in clustersFor order, instead of the two-tint scheme. */
+  palette?: Ink[]
+  /** false keeps the artwork's own hairlines; the default grows them. */
+  dilate?: boolean
+}[] = [
   { name: 'violet', dark: [56, 40, 128], mid: [104, 104, 170] },
   /* rgb(160,45,40): the median of every stroke-interior pixel (four ink
      neighbours, so no antialiased edges) across the client's masthead,
@@ -90,6 +99,33 @@ const VARIANTS: { name: string; dark: Ink; mid: Ink; line?: boolean }[] = [
      of the provisional's own stamp, rgb(192,222,195) — two documents, one
      ink, agreeing within 2. Neither sheet applies opacity any more. */
   { name: 'green', dark: [190, 222, 194], mid: [190, 222, 194], line: true },
+  /*
+   * The degree certificate is the one sheet that prints the crest in colour,
+   * so it is not a tint of anything — it needs the whole palette. Measured
+   * as stroke interiors of the crest in its blue header band: the ring runs
+   * rgb(230,67,36) where our source art is rgb(171,1,24), the teeth match
+   * the sheet's own amber band, the central disc is near-cream, and the
+   * lotus sits on the band blue rather than on the source's darker blue.
+   *
+   * "dilate: false" because this rendition is not thickened: the client's
+   * lettering here is the artwork's own hairline, unlike the single-ink
+   * documents, whose strokes had to be grown to meet the print.
+   */
+  {
+    name: 'degree',
+    dark: [230, 67, 36],
+    mid: [253, 251, 228],
+    dilate: false,
+    palette: [
+      WHITE,            // paper and the lotus petals
+      [253, 251, 228],  // the central disc
+      [230, 67, 36],    // the ring
+      [250, 167, 44],   // the teeth
+      [20, 20, 20],     // the lamp and the lettering, left as drawn
+      [91, 191, 224],   // behind the lotus — the band's own blue
+      [190, 200, 205],  // mid greys, so edges do not jump
+    ],
+  },
 ]
 
 /** Source clusters, each with the ink it becomes. */
@@ -109,8 +145,12 @@ const clustersFor = (DARK: Ink, MID: Ink, LINE: boolean): { from: Ink; to: Ink }
   ] }, // mid greys, so edges do not jump
 ]
 
-async function build(DARK: Ink, MID: Ink, LINE: boolean, OUT: string) {
-  const CLUSTERS = clustersFor(DARK, MID, LINE)
+async function build(v: (typeof VARIANTS)[number], OUT: string) {
+  const DARK = v.dark
+  const MID = v.mid
+  const LINE = !!v.line
+  const base = clustersFor(DARK, MID, LINE)
+  const CLUSTERS = v.palette ? base.map((c, i) => ({ ...c, to: v.palette![i] })) : base
   const { data, info } = await sharp(SRC).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
   const { width, height, channels } = info
 
@@ -215,12 +255,14 @@ async function build(DARK: Ink, MID: Ink, LINE: boolean, OUT: string) {
   const grown = new Uint8Array(width * height)
   for (let p = 0; p < width * height; p++) grown[p] = isDark[p] || grownThin[p] ? 1 : 0
   let thickened = 0
-  for (let p = 0; p < width * height; p++) {
-    if (!grown[p] || isDark[p]) continue
-    const i = p * channels
-    if (data[i + 3] < 8) continue          // never paint outside the circle
-    data[i] = DARK[0]; data[i + 1] = DARK[1]; data[i + 2] = DARK[2]
-    thickened++
+  if (v.dilate !== false) {
+    for (let p = 0; p < width * height; p++) {
+      if (!grown[p] || isDark[p]) continue
+      const i = p * channels
+      if (data[i + 3] < 8) continue        // never paint outside the circle
+      data[i] = DARK[0]; data[i + 1] = DARK[1]; data[i + 2] = DARK[2]
+      thickened++
+    }
   }
 
   await sharp(data, { raw: { width, height, channels } })
@@ -238,7 +280,7 @@ async function build(DARK: Ink, MID: Ink, LINE: boolean, OUT: string) {
 
 async function main() {
   for (const v of VARIANTS) {
-    await build(v.dark, v.mid, !!v.line, `public/images/brand/jnu-crest-${v.name}.png`)
+    await build(v, `public/images/brand/jnu-crest-${v.name}.png`)
   }
 }
 

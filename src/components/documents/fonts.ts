@@ -14,6 +14,7 @@ import localFont from 'next/font/local'
  *   Times New Roman  -> Tinos       (metric-compatible, Apache-2.0)
  *   Nirmala UI       -> Noto Sans Devanagari (OFL)
  *   Monotype Corsiva -> URW Z003    (Chancery clone, AGPL + font exception)
+ *   Edwardian Script ITC -> Great Vibes (copperplate, OFL)
  *
  * The substitute is what actually renders, everywhere. `fallback` on
  * next/font/local is named *after* the loaded face, so the Windows original
@@ -127,11 +128,48 @@ export const docDevanagari = localFont({
   fallback: ['Nirmala UI', 'Mangal', 'Noto Sans Devanagari', 'sans-serif'],
 })
 
+/**
+ * Note on Z003 in PDFs: its OS/2 fsType is 4, "preview and print", so
+ * Chrome will not embed it and draws its glyphs as vector outlines instead.
+ * The printed result is identical and the file is still self-contained; the
+ * chancery text simply is not selectable or searchable in the PDF, and the
+ * file runs a little larger. The web font itself loads normally — measured
+ * against a deliberately broken url, the loaded face sets 88.70mm where the
+ * generic cursive fallback sets 99.26 — so nothing depends on Monotype
+ * Corsiva happening to be installed.
+ */
 export const docScript = localFont({
   src: [{ path: './fonts/Z003-MediumItalic.otf', weight: '400', style: 'italic' }],
   display: 'block',
   variable: '--doc-script',
   fallback: ['Monotype Corsiva', 'URW Chancery L', 'Apple Chancery', 'cursive'],
+})
+
+/**
+ * The degree certificate's body hand, which is not a chancery at all.
+ *
+ * Its sentences are a copperplate — a hairline round hand with a tiny
+ * x-height and tall slanted ascenders. Fitting ten faces to six lines of
+ * the client's file by the ratio of reference width to rendered width (a
+ * correct face gives one ratio on every line, whatever its size), the
+ * original is Edwardian Script ITC: spread under 2%. Monotype Corsiva and
+ * its URW Z003 clone agree with each other within 1% and are both wrong
+ * here, spreading about 20%.
+ *
+ * Edwardian is licensed and cannot be redistributed, so this is the closest
+ * free stand-in. Over the five long lines Great Vibes holds 4.6% where Z003
+ * spreads 19.6%. It is not metric-compatible with Edwardian — no free face
+ * is — so the degree's line positions are fitted to it rather than assumed.
+ *
+ * The chancery is still needed: this same sheet sets its all-caps runs
+ * ("JODHPUR NATIONAL UNIVERSITY", the award name) in a Corsiva-like face,
+ * which Z003 matches well. Two script faces on one document, as printed.
+ */
+export const docRound = localFont({
+  src: [{ path: './fonts/greatvibes-regular.woff2', weight: '400', style: 'normal' }],
+  display: 'block',
+  variable: '--doc-round',
+  fallback: ['Edwardian Script ITC', 'Great Vibes', 'cursive'],
 })
 
 /** Every document font, for the className on a sheet's root element. */
@@ -142,6 +180,7 @@ export const docFontVars = [
   docNumeral.variable,
   docDevanagari.variable,
   docScript.variable,
+  docRound.variable,
 ].join(' ')
 
 /**

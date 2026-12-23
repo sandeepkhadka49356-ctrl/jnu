@@ -53,7 +53,7 @@ export function At({
   /** Point size, as a document is specified in points. */
   size?: number
   weight?: 400 | 700
-  font?: 'sans' | 'serif' | 'title' | 'numeral' | 'deva' | 'script'
+  font?: 'sans' | 'serif' | 'title' | 'numeral' | 'deva' | 'script' | 'round'
   color?: string
   letterSpacing?: number
   lineHeight?: number
@@ -67,6 +67,7 @@ export function At({
     numeral: 'var(--doc-numeral)',
     deva: 'var(--doc-deva)',
     script: 'var(--doc-script)',
+    round: 'var(--doc-round)',
   }
   return (
     <div
@@ -415,7 +416,19 @@ export function DottedRun({
  * constant in units, so the correction is too, and the millimetres differ
  * only because the four scans do. Do not "fix" this into a mm value.
  */
-const DEVA_STROKE = 2.0
+const DEVA_STROKE: Record<MastheadDoc, number> = {
+  marks: 2.0,
+  migration: 2.0,
+  provisional: 2.0,
+  /*
+   * The degree's masthead is white on a blue band and printed heavier than
+   * the other three — the ink bled outward where theirs bled inward. At the
+   * corrected width its coverage is 19% under the client's at stroke 2.0;
+   * a sweep (2.0/3.0/4.0/4.5 giving 11161/12289/13388/13909 against the
+   * client's 13111) interpolates to 3.8.
+   */
+  degree: 3.8,
+}
 
 export function DevanagariMasthead({
   doc,
@@ -456,7 +469,7 @@ export function DevanagariMasthead({
         fill={color}
         fillRule="evenodd"
         stroke={color}
-        strokeWidth={DEVA_STROKE}
+        strokeWidth={DEVA_STROKE[doc]}
         strokeLinejoin="round"
         d={art.paths.join('')}
       />
