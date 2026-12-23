@@ -37,12 +37,13 @@ const BLUE = 'rgb(91,191,225)'
 const AMBER = 'rgb(248,171,41)'
 const INK = 'rgb(32,30,31)'
 /**
- * The copperplate body reads lighter than the solid ink elsewhere. Thick
- * strokes on this sheet (the display lines, the signature captions) measure
- * 32-40; the script's own interiors sit at rgb(46,43,42) across five lines,
- * and the captions agree, so it is the script that is lighter, not the scan.
+ * The body script is ordinary black, not the lighter grey an earlier pass
+ * read off the 137dpi scan. On the client's clean rendition its darkest
+ * interiors reach rgb(32,32,32), the same as the bold sans in the roll
+ * number and the rule under the name; rgb(46,43,42) was JPEG blur on a
+ * hairline face, nothing more.
  */
-const SCRIPT_INK = 'rgb(45,42,41)'
+const SCRIPT_INK = INK
 /** The honorific is printed in violet on the specimen; the name beside it is not. */
 const VIOLET = 'rgb(62,46,120)'
 
@@ -65,10 +66,15 @@ const SWOOSH: [number, number][] = [
 ]
 const SWOOSH_CLIP = `polygon(${SWOOSH.map(([x, y]) => `${x}mm ${y}mm`).join(',')},210mm 297mm,0mm 297mm)`
 
-/** The copperplate body hand. 20.5pt fits the client's five long lines. */
-const SCRIPT_PT = 20.5
-/** Great Vibes' baseline, measured inside `At` at lineHeight 1.15. */
-const SCRIPT_BASE = 0.9628 * ((SCRIPT_PT * 25.4) / 72)
+/** The copperplate body hand. 23.7pt fits the client's long lines. */
+const SCRIPT_PT = 23.7
+/** Updock's baseline inside `At` at lineHeight 1.15. */
+const SCRIPT_BASE = 0.8411 * ((SCRIPT_PT * 25.4) / 72)
+/**
+ * Updock is drawn upright; the original leans about 26 degrees. The origin
+ * sits on the baseline so the slant does not lift the line off it.
+ */
+const SKEW = { transform: 'skewX(-18deg)', transformOrigin: '50% 0.8411em' } as const
 /**
  * Great Vibes sits 1.74mm higher in its line than the original's copperplate
  * does, so a shared baseline is not a shared position. The figure is the
@@ -76,7 +82,7 @@ const SCRIPT_BASE = 0.9628 * ((SCRIPT_PT * 25.4) / 72)
  * file, which five lines agree on (1.67 to 1.85mm at correlations of 0.98+).
  * It is a property of the substitution, not of the layout.
  */
-const SCRIPT_FIT = 1.74
+const SCRIPT_FIT = 0.28
 /** Box top for a copperplate line, from the baseline the specimen puts it on. */
 const script = (baseline: number) => baseline - SCRIPT_BASE + SCRIPT_FIT
 
@@ -250,31 +256,31 @@ export function DegreeCertificate({
       </At>
 
       {/* ------------------------------------------------------ the body */}
-      <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         We, the Chancellor, the Vice- Chancellor
       </At>
-      <At x={12.07} y={script(66.1)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(66.1)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         and
       </At>
-      <At x={12.07} y={script(81.06)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(81.06)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         the Members of Academic Council
       </At>
-      <At x={12.07} y={script(96.13)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(96.13)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         do hereby certify that
       </At>
 
-      <At x={27.4} y={script(110.98)} size={SCRIPT_PT} font="round" color={VIOLET}>
-        Mr.  /  Ms.
+      <At x={27.8} y={script(110.98)} size={SCRIPT_PT} font="round" color={VIOLET} style={SKEW}>
+        Mr. / Ms.
       </At>
       <Ruled
-        ruleX={59.1} ruleW={120.7} ruleY={112.37} ruleH={0.35}
-        textX={77.6} y={110.98 - 0.8928 * ((21 * 25.4) / 72)} align="left"
-        size={fit(doc.candidateName, 21, 33)}
+        ruleX={59.1} ruleW={120.7} ruleY={112.22} ruleH={0.55}
+        textX={77.6} y={110.98 - 0.8928 * ((20.3 * 25.4) / 72)} align="left"
+        size={fit(doc.candidateName, 20.3, 33)}
       >
         {doc.candidateName}
       </Ruled>
 
-      <At x={12.07} y={script(126.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(126.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         has undergone the prescribed programme of study at
       </At>
 
@@ -284,7 +290,7 @@ export function DegreeCertificate({
       <At x={14.3} y={142.4 - 0.8928 * ((17.7 * 25.4) / 72)} size={17.7} font="script" color={SCRIPT_INK}>
         JODHPUR NATIONAL UNIVERSITY
       </At>
-      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={110.1} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         and was placed in
       </At>
       <Ruled
@@ -294,11 +300,11 @@ export function DegreeCertificate({
       >
         {doc.division}
       </Ruled>
-      <At x={174.5} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={174.5} y={script(142.17)} size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         Division.
       </At>
 
-      <At x={12.07} y={script(156.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(156.31)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         He / She has been found eligible for the Award of The Degree of
       </At>
 
@@ -313,7 +319,7 @@ export function DegreeCertificate({
         </At>
       ) : null}
 
-      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
+      <At x={12.07} y={script(195.43)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK} style={SKEW}>
         and conferred the same at the Examination held on
       </At>
       <At x={7.35} y={199.94} w={184} align="center" size={29} font="script" color={INK}>

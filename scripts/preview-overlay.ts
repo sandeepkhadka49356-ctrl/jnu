@@ -66,7 +66,7 @@ export const FONT_CSS = `
 @font-face { font-family: 'DocDeva'; src: url('fonts/notosansdevanagari.woff2') format('woff2'); font-weight: 400; font-display: block; }
 @font-face { font-family: 'DocDeva'; src: url('fonts/notosansdevanagari-bold.woff2') format('woff2'); font-weight: 700; font-display: block; }
 @font-face { font-family: 'DocScript'; src: url('fonts/Z003-MediumItalic.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: block; }
-@font-face { font-family: 'DocRound'; src: url('fonts/greatvibes-regular.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'DocRound'; src: url('fonts/updock-regular.woff2') format('woff2'); font-weight: 400; font-display: block; }
 :root {
   --doc-sans: 'DocSans', Arial, Helvetica, sans-serif;
   --doc-serif: 'DocSerif', 'Times New Roman', Times, serif;

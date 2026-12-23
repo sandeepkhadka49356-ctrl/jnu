@@ -14,7 +14,7 @@ import localFont from 'next/font/local'
  *   Times New Roman  -> Tinos       (metric-compatible, Apache-2.0)
  *   Nirmala UI       -> Noto Sans Devanagari (OFL)
  *   Monotype Corsiva -> URW Z003    (Chancery clone, AGPL + font exception)
- *   Edwardian Script ITC -> Great Vibes (copperplate, OFL)
+ *   Edwardian Script ITC -> Updock, skewed 18deg (copperplate, OFL)
  *
  * The substitute is what actually renders, everywhere. `fallback` on
  * next/font/local is named *after* the loaded face, so the Windows original
@@ -156,20 +156,27 @@ export const docScript = localFont({
  * its URW Z003 clone agree with each other within 1% and are both wrong
  * here, spreading about 20%.
  *
- * Edwardian is licensed and cannot be redistributed, so this is the closest
- * free stand-in. Over the five long lines Great Vibes holds 4.6% where Z003
- * spreads 19.6%. It is not metric-compatible with Edwardian — no free face
- * is — so the degree's line positions are fitted to it rather than assumed.
+ * Edwardian is licensed and cannot be served from the site, so this is the
+ * closest free stand-in of roughly twenty tried. Updock carries the one
+ * feature that gives the original away — capitals drawn with a fine second
+ * hairline alongside the main stroke — which Great Vibes, the first choice
+ * here, does not have at all. It needs an 18-degree skew, being upright by
+ * design, and even then it is an approximation: its lowercase has more
+ * stroke contrast and a taller x-height than Edwardian's. Width ratio holds
+ * about 4% across the long lines against Edwardian's own 0.9%.
+ *
+ * It is not metric-compatible with Edwardian — no free face is — so the
+ * degree's line positions are fitted to it rather than assumed.
  *
  * The chancery is still needed: this same sheet sets its all-caps runs
  * ("JODHPUR NATIONAL UNIVERSITY", the award name) in a Corsiva-like face,
  * which Z003 matches well. Two script faces on one document, as printed.
  */
 export const docRound = localFont({
-  src: [{ path: './fonts/greatvibes-regular.woff2', weight: '400', style: 'normal' }],
+  src: [{ path: './fonts/updock-regular.woff2', weight: '400', style: 'normal' }],
   display: 'block',
   variable: '--doc-round',
-  fallback: ['Edwardian Script ITC', 'Great Vibes', 'cursive'],
+  fallback: ['Edwardian Script ITC', 'Updock', 'cursive'],
 })
 
 /** Every document font, for the className on a sheet's root element. */
