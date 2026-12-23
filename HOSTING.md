@@ -530,6 +530,10 @@ npm run build
 sudo systemctl restart jnu
 ```
 
+Then, if the deploy added or changed anything under `public/`, **purge the
+Cloudflare cache** — see §15a. Skipping it is how a new image ends up 404ing
+for a month on a server that has the file.
+
 **`--include=dev` is not optional.** The build runs here, and `tsx`,
 `typescript`, `tailwindcss`, `postcss` and `autoprefixer` are devDependencies.
 `.env` sets `NODE_ENV=production`, so the moment that variable is in your shell —
@@ -559,6 +563,64 @@ results week**.
 **If builds become painful**, move them off the server: build in GitHub Actions
 or locally, then `rsync` the `.next` directory and `package.json` up and just
 restart. That removes the single biggest load this server carries.
+
+---
+
+## 15a. Purging the Cloudflare cache
+
+Cloudflare proxies this domain (§12), so visitors never reach the server
+directly. The edge keeps its own copy of every static file and answers from
+that copy until it expires. Deploying does not tell it anything.
+
+**Cloudflare caches 404s as readily as it caches images.** If anything asks
+for a file during the window between `git pull` and `systemctl restart` —
+a browser with the new page open, a monitor, you checking whether the deploy
+landed — the server answers 404 because the file is not being served yet, and
+the edge files that 404 away under a 30-day expiry. The deploy then finishes
+and the file is on disk, but Cloudflare never asks again. It already has an
+answer. This has happened once on this site: four images added in one deploy
+served 404 to the world for hours while sitting intact on the server.
+
+So: **purge after every deploy that touches `public/`.**
+
+1. **dash.cloudflare.com** → click the domain
+   **jodhpurnationaluniversityjodhpur.org**. You have to be inside the domain;
+   the Caching menu does not exist at account level.
+2. **Caching** → **Configuration** → **Purge Everything** → confirm.
+
+Takes about thirty seconds. Nothing is lost — the edge simply re-fetches from
+the server on the next request. The only cost is a slightly slower first hit
+per file while the cache refills.
+
+Custom Purge takes individual URLs and is tempting for a surgical fix, but it
+matches on the exact absolute URL, and a path pasted without the `https://`
+prefix is accepted and purges nothing. It looks like it worked. Purge
+Everything has no such failure mode, and on a site this size the rewarm is
+not worth optimising.
+
+### Telling a purge from a cache that ignored you
+
+```bash
+curl -sI https://jodhpurnationaluniversityjodhpur.org/images/brand/jnu-crest.png \
+  | grep -iE '^HTTP|^cf-cache-status|^age:'
+```
+
+`age` is the seconds since the edge stored its copy. After a real purge it
+resets to a small number. **`age` still in the thousands means the purge did
+not reach that object**, whatever the dashboard said — the single most useful
+thing to check, because the failure mode here is silent.
+
+To prove a problem is Cloudflare's and not the server's, ask the origin
+directly, bypassing the proxy (substitute the server's own IP):
+
+```bash
+curl -sk --resolve jodhpurnationaluniversityjodhpur.org:443:YOUR_SERVER_IP \
+  -o /dev/null -w '%{http_code} %{size_download}\n' \
+  https://jodhpurnationaluniversityjodhpur.org/images/brand/jnu-crest.png
+```
+
+200 with a real byte count from the origin, 404 through the proxy, is a cache
+problem and nothing else. No amount of rebuilding will fix it.
 
 ---
 
