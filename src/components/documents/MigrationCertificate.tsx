@@ -1,6 +1,7 @@
 'use client'
 
 import type { MigrationDoc } from '@/lib/documents/types'
+import { CAPITAL_J } from './capital-j'
 import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
 
 /**
@@ -28,8 +29,55 @@ import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
 const MAROON = 'rgb(160,45,40)'
 const VALUE = 'rgb(32,30,31)'
 
+/**
+ * The masthead line's own geometry, measured off the client's file.
+ *
+ * The J is drawn and the rest is set, so both need the same baseline and
+ * cap height to sit on. Keeping them here means the two cannot drift apart.
+ */
+const MASTHEAD = {
+  /** Baseline of 'Jodhpur National University', from the top of the page. */
+  baseline: 54.69,
+  /** Cap height of that line. */
+  cap: 10.42,
+  /** Left edge of the J's ink. */
+  inkLeft: 41.04,
+} as const
+
 const MARGIN = { left: 9.6, right: 193.9 } as const
 const WIDTH = MARGIN.right - MARGIN.left
+
+/**
+ * The masthead's capital J, drawn rather than set.
+ *
+ * Everything else on this line is Tinos Bold condensed and matches the
+ * client's file; only the J is wrong, because its tail hooks 1.4mm below
+ * the baseline and no Times-like face has that. See
+ * scripts/trace-capital-j.ts for the search that established it and for how
+ * this outline was taken off the client's own glyph.
+ *
+ * Scaled by cap height and hung off MASTHEAD.baseline, so it tracks the
+ * text if that ever moves. Not condensed: the outline was traced from the
+ * client's already-condensed J, so the proportion is baked into the path.
+ */
+function CapitalJ() {
+  const unit = MASTHEAD.cap / (CAPITAL_J.baseline - CAPITAL_J.capTop)
+  return (
+    <svg
+      aria-hidden
+      viewBox={`0 0 ${CAPITAL_J.width} ${CAPITAL_J.height}`}
+      style={{
+        position: 'absolute',
+        left: mm(MASTHEAD.inkLeft - unit),
+        top: mm(MASTHEAD.baseline - CAPITAL_J.baseline * unit),
+        width: mm(CAPITAL_J.width * unit),
+        height: mm(CAPITAL_J.height * unit),
+      }}
+    >
+      <path fill={MAROON} d={CAPITAL_J.path} />
+    </svg>
+  )
+}
 
 export function MigrationCertificate({
   doc,
@@ -123,8 +171,9 @@ export function MigrationCertificate({
        * that descent, so matching it would mean drawing the glyph. Noted,
        * not done.
        */}
+      <CapitalJ />
       <At
-        x={40.59}
+        x={47.01}
         y={40.4}
         size={45.44}
         weight={700}
@@ -132,7 +181,7 @@ export function MigrationCertificate({
         color={MAROON}
         style={{ transform: 'scaleX(0.781)', transformOrigin: '0 0' }}
       >
-        Jodhpur National University
+        odhpur National University
       </At>
 
       {/* -------------------------------------------------------- title */}
