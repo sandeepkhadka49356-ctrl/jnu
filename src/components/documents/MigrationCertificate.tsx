@@ -2,7 +2,7 @@
 
 import type { MigrationDoc } from '@/lib/documents/types'
 import { CAPITAL_J } from './capital-j'
-import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
+import { At, DevanagariMasthead, DocumentSheet, DottedRun, mm } from './sheet'
 
 /**
  * Migration certificate, A4 portrait.
@@ -28,6 +28,26 @@ import { At, DevanagariMasthead, DocumentSheet, DottedField, mm } from './sheet'
  */
 const MAROON = 'rgb(160,45,40)'
 const VALUE = 'rgb(32,30,31)'
+
+/**
+ * What the registrar typed in, as opposed to what the form has printed on it.
+ *
+ * Not the form's Times. Measured on "JNU-BCA-160926", which appears in the
+ * specimen and in our own render so it can be compared character for
+ * character, four independent properties agree on EB Garamond Bold at 14pt
+ * and rule out every other face we ship:
+ *
+ *            cap     set width   J width / N   J drop / cap
+ *   client   3.22mm   38.75mm       0.458         0.300
+ *   EBG 14   3.21mm   38.56mm       0.542         0.300
+ *   Tinos    3.37mm   37.76mm       0.619         0.000
+ *   Caladea  3.21mm   35.83mm       0.526         0.350
+ *
+ * The J is the giveaway, as it was on the masthead: it hooks 0.96mm below
+ * the baseline, which no Times clone does. Tinos was 17% too large as well
+ * — that is what the client was seeing.
+ */
+const FILL = { font: 'title', weight: 700, size: 14 } as const
 
 /**
  * The masthead line's own geometry, measured off the client's file.
@@ -76,6 +96,82 @@ function CapitalJ() {
     >
       <path fill={MAROON} d={CAPITAL_J.path} />
     </svg>
+  )
+}
+
+/**
+ * Where the last dot of every leader lands.
+ *
+ * The same x on all three rows of the specimen, to within half a pixel, so
+ * the leader grid is anchored right and the first dot falls wherever the
+ * label ends. `DottedRun` relies on this to keep the three rows in phase.
+ */
+const DOT_LAST = 193.54
+
+/**
+ * The three filled rows, measured off the client's file.
+ *
+ * `labelY` and `valueY` are box tops, as everywhere else in this codebase;
+ * the baselines they produce are 111.40 / 132.16 / 152.90 for the labels and
+ * 110.30 / 130.89 / 151.95 for the values. The values therefore float about
+ * 1mm above their labels, which is the "above the dotted line" the client
+ * asked for, and `dotY` puts the dots 0.22mm above the label baseline, where
+ * a typed full stop would sit.
+ */
+const FIELDS = [
+  {
+    label: 'Name of the candidate',
+    pick: (d: MigrationDoc) => d.candidateName,
+    labelY: 106.17,
+    dotFrom: 65.18,
+    dotY: 111.12,
+    valueX: 78.1,
+    valueY: 105.88,
+  },
+  {
+    label: "Father's  Name",
+    pick: (d: MigrationDoc) => d.fatherName,
+    labelY: 126.93,
+    dotFrom: 45.76,
+    dotY: 131.88,
+    valueX: 68.0,
+    valueY: 126.47,
+  },
+  {
+    label: 'Enrolment No.',
+    pick: (d: MigrationDoc) => d.enrollmentNo,
+    labelY: 147.67,
+    dotFrom: 44.27,
+    dotY: 152.64,
+    valueX: 71.54,
+    valueY: 147.53,
+  },
+] as const
+
+function Field({
+  field,
+  doc,
+}: {
+  field: (typeof FIELDS)[number]
+  doc: MigrationDoc
+}) {
+  return (
+    <>
+      <At x={MARGIN.left} y={field.labelY} size={17} font="serif" color={MAROON}>
+        {field.label}
+      </At>
+      <DottedRun from={field.dotFrom} to={DOT_LAST} y={field.dotY} color={MAROON} />
+      <At
+        x={field.valueX}
+        y={field.valueY}
+        size={FILL.size}
+        weight={FILL.weight}
+        font={FILL.font}
+        color={VALUE}
+      >
+        {field.pick(doc)}
+      </At>
+    </>
   )
 }
 
@@ -204,26 +300,30 @@ export function MigrationCertificate({
       </At>
 
       {/* ------------------------------------------------------- fields */}
-      <DottedField
-        x={MARGIN.left} y={105.4} w={WIDTH}
-        label="Name of the candidate" lead={9} value={doc.candidateName}
-        size={16.5} labelColor={MAROON} valueColor={VALUE}
-      />
-      <DottedField
-        x={MARGIN.left} y={126.0} w={WIDTH}
-        label="Father's  Name" lead={9} value={doc.fatherName}
-        size={16.5} labelColor={MAROON} valueColor={VALUE}
-      />
-      <DottedField
-        x={MARGIN.left} y={146.9} w={WIDTH}
-        label="Enrolment No." lead={9} value={doc.enrollmentNo}
-        size={16.5} labelColor={MAROON} valueColor={VALUE}
-      />
+      {/*
+       * Three parts to a row, not one: the printed label, a leader that runs
+       * the full width underneath, and the typed value floating about 1mm
+       * above the dots. The old `DottedField` set all three on one baseline
+       * and broke the leader around the value, which is the gap the client
+       * spotted — on their sheet the dots pass under the name without a
+       * pause, because the form is printed first and typed into afterwards.
+       *
+       * The value's x is fixed per row rather than derived. On the specimen
+       * the three values start at 78.3, 68.2 and 71.2mm, which is no rule at
+       * all: it is where the typist set the carriage. Fixed x reproduces
+       * that, and a longer name simply runs further right over the dots.
+       */}
+      {FIELDS.map((f) => (
+        <Field key={f.label} field={f} doc={doc} />
+      ))}
 
-      <At x={MARGIN.left} y={168.5} size={16.5} font="serif" color={MAROON}>
+      <At x={MARGIN.left} y={168.58} size={17} font="serif" color={MAROON}>
         is informed that the University has no objection to his/her
       </At>
-      <At x={10.1} y={189.3} size={16.5} font="serif" color={MAROON}>
+      {/* 17.4pt, not 17. The client's last line is set larger than the one
+          above it — whole-line width 1.054 against 1.025, with cap height
+          and x-height agreeing. Someone nudged it in a word processor. */}
+      <At x={10.1} y={189.21} size={17.4} font="serif" color={MAROON}>
         migration in another University/Board.
       </At>
 
@@ -232,11 +332,10 @@ export function MigrationCertificate({
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(116),
-          top: mm(190),
+          left: mm(120.5),
+          top: mm(189.2),
           width: mm(26),
           height: mm(26),
-          opacity: 0.45,
           backgroundImage: 'url(/images/brand/jnu-crest-green.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',
@@ -247,19 +346,39 @@ export function MigrationCertificate({
         <img
           src={doc.signatureUrl}
           alt=""
-          style={{ position: 'absolute', left: mm(154.7), top: mm(199.5), width: mm(33), height: mm(12), objectFit: 'contain' }}
+          style={{ position: 'absolute', left: mm(154.2), top: mm(195.2), width: mm(35.05), height: mm(19.62), objectFit: 'contain' }}
         />
       ) : null}
-      <At x={145} y={211.3} w={48.8} align="right" size={15} font="serif" color={MAROON}>
+      <At x={145.3} y={212} w={48.8} align="right" size={15} font="serif" color={MAROON}>
         {doc.signatory}
       </At>
 
       {/* --------------------------------------------------------- date */}
-      <DottedField
-        x={9.2} y={234.4} w={78}
-        label={`${doc.place}, Dated`} lead={2} value={doc.dated}
-        size={15} labelColor={MAROON} valueColor={VALUE}
-      />
+      {/*
+       * Same three-part construction as the fields above, with its own
+       * numbers: this leader is a 1.336mm pitch against the body's 1.493,
+       * and the date is set wider still than the other fills — 30.07mm
+       * across where EB Garamond at a matching 3.38mm digit height sets
+       * 25.07. The 1.10 squeeze and the quarter-millimetre of tracking
+       * reproduce the client's glyph width and overall length together;
+       * either alone gets one and misses the other by 9%.
+       */}
+      <At x={9.05} y={235.07} size={15} font="serif" color={MAROON}>
+        {`${doc.place}, Dated`}
+      </At>
+      <DottedRun from={42.13} to={76.86} y={239.43} color={MAROON} pitch={1.336} dia={0.6} />
+      <At
+        x={49.72}
+        y={233.33}
+        size={15}
+        weight={700}
+        font="title"
+        color={VALUE}
+        letterSpacing={0.25}
+        style={{ transform: 'scaleX(1.10)', transformOrigin: '0 0' }}
+      >
+        {doc.dated}
+      </At>
     </DocumentSheet>
   )
 }

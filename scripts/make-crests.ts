@@ -73,7 +73,16 @@ const VARIANTS: { name: string; dark: Ink; mid: Ink; line?: boolean }[] = [
      Devanagari, title and crest ring — four elements agreeing within 2. */
   { name: 'maroon', dark: [160, 45, 40], mid: [173, 104, 95], line: true },
   { name: 'navy', dark: [21, 52, 72], mid: [87, 109, 124] },
-  { name: 'green', dark: [60, 130, 75], mid: [115, 165, 126] },
+  /* The office's rubber stamp is line art, not a filled disc: a saw-tooth
+     ring of separate teeth around white paper. Without `line` the orange
+     rays map to ink and close the gaps, which is why this one used to
+     print as a solid annulus.
+
+     One flat green, baked in rather than faked with opacity. Measured as
+     the stroke interior of the migration specimen, rgb(190,222,194), and
+     of the provisional's own stamp, rgb(192,222,195) — two documents, one
+     ink, agreeing within 2. Neither sheet applies opacity any more. */
+  { name: 'green', dark: [190, 222, 194], mid: [190, 222, 194], line: true },
 ]
 
 /** Source clusters, each with the ink it becomes. */

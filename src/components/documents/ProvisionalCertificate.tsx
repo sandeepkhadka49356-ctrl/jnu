@@ -129,15 +129,27 @@ export function ProvisionalCertificate({
       </At>
 
       {/* --------------------------------------------- seal and signature */}
+      {/*
+       * The green crest is shared with the migration certificate, and it was
+       * regenerated as line art: the office's stamp is a ring of separate
+       * saw-teeth around white paper, not the filled disc it used to be. Its
+       * one flat green is baked into the asset now — rgb(192,222,195) read
+       * off this sheet's own stamp, within 2 of the migration's — so the
+       * 0.45 opacity that used to stand in for it is gone, and would wash
+       * the new artwork out to nothing.
+       *
+       * Re-measured against the specimen while doing so: the stamp is 29mm
+       * across here and sits at 118.8, 177.0, not the 26mm at 112, 175.6
+       * this had.
+       */}
       <div
         aria-hidden
         style={{
           position: 'absolute',
-          left: mm(112),
-          top: mm(175.6),
-          width: mm(26),
-          height: mm(26),
-          opacity: 0.45,
+          left: mm(118.47),
+          top: mm(176.65),
+          width: mm(29.58),
+          height: mm(29.58),
           backgroundImage: 'url(/images/brand/jnu-crest-green.png)',
           backgroundSize: 'contain',
           backgroundRepeat: 'no-repeat',

@@ -403,6 +403,67 @@ export function DottedField({
 }
 
 /**
+ * A leader of separate round dots, positioned by the dots themselves.
+ *
+ * `DottedField` draws its leader as a CSS `dotted` border, which Chrome
+ * renders at a pitch of about twice the border width. The migration
+ * certificate's leader is typed periods: 0.68mm across at a 1.49mm pitch,
+ * a ratio of 2.2 that no border can produce. It also has to run *under* the
+ * filled-in value rather than stopping for it, which a border in a flex row
+ * cannot do either.
+ *
+ * So the dots are a repeating image and the value is a separate `At`. The
+ * grid is anchored on the right, because that is where the client's own
+ * leaders line up: on every row of the specimen the last dot sits at the
+ * same x, while the first falls wherever the label happens to end.
+ *
+ * `from` and `to` are the centres of the first and last dot. The box is
+ * widened to a whole number of tiles so the left end cannot show a dot
+ * sliced in half.
+ */
+export function DottedRun({
+  from,
+  to,
+  /** Centre line of the dots. On the specimen this is 0.22mm above the label's baseline. */
+  y,
+  color,
+  pitch = 1.493,
+  dia = 0.7,
+}: {
+  from: number
+  to: number
+  y: number
+  color: string
+  pitch?: number
+  dia?: number
+}) {
+  const gaps = Math.max(0, Math.round((to - from) / pitch))
+  const width = (gaps + 1) * pitch
+  const left = to + pitch / 2 - width
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pitch} ${dia}">` +
+    `<circle cx="${pitch / 2}" cy="${dia / 2}" r="${dia / 2}" fill="${color}"/></svg>`
+  return (
+    <div
+      aria-hidden
+      style={{
+        position: 'absolute',
+        left: mm(left),
+        top: mm(y - dia / 2),
+        width: mm(width),
+        height: mm(dia),
+        backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+        backgroundSize: `${mm(pitch)} ${mm(dia)}`,
+        backgroundRepeat: 'repeat-x',
+        backgroundPosition: 'right bottom',
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
+      }}
+    />
+  )
+}
+
+/**
  * The Devanagari masthead, drawn from the client's own outlines.
  *
  * Not set as text, because no available font is right. Mangal is what the

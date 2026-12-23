@@ -42,7 +42,11 @@ type Job = {
 
 const JOBS: Job[] = [
   { src: '189.jpg', name: 'controller', win: { x0: 150, y0: 205, x1: 200, y1: 224 }, mode: 'warm' },
-  { src: '191.jpg', name: 'asst-registrar', win: { x0: 148, y0: 196, x1: 196, y1: 211 }, mode: 'dark' },
+  /* The window used to stop at 211mm and start at 196, which cut the tail
+     off the Asstt. Registrar's flourish: the stroke runs to 214.2mm and its
+     top reaches 195.7. Widening it pulls the maroon "Asstt. Registrar"
+     caption into frame, so 'dark' now also demands a neutral pixel. */
+  { src: '191.jpg', name: 'asst-registrar', win: { x0: 148, y0: 194, x1: 196, y1: 215 }, mode: 'dark' },
   { src: '190.jpg', name: 'registrar', win: { x0: 158, y0: 178, x1: 198, y1: 195 }, mode: 'dark' },
   { src: '188.jpg', name: 'chancellor', win: { x0: 8, y0: 240, x1: 72, y1: 255 }, mode: 'dark' },
   { src: '188.jpg', name: 'vice-chancellor', win: { x0: 133, y0: 240, x1: 196, y1: 257 }, mode: 'dark' },
@@ -54,6 +58,10 @@ const LIGHT = 185
 const DARK = 95
 /** More blue than red by this much means watermark, not pen (warm mode). */
 const BLUE_CAST = 8
+/** Red ahead of blue by this much means the maroon printed form (dark mode). */
+const NEUTRAL_RED = 40
+/** ...and red ahead of green, which maroon shows more strongly still. */
+const NEUTRAL_RED_G = 30
 /** Printed at roughly 25-35mm wide; 4x the scan is about 550dpi. */
 const UPSCALE = 4
 
@@ -64,10 +72,18 @@ async function extract(job: Job, dir: string) {
   const px = (mm: number) => Math.round(mm * ppm)
 
   const lumAt = (i: number) => 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]
+  /**
+   * Pen, not printed form. Every signature here is black or green ink; the
+   * forms around them are maroon, so a pixel whose red runs well ahead of
+   * its green and blue is the printed caption, not the pen. The Chancellor's
+   * green signature passes, which a plain warm/cool test would not allow.
+   */
+  const isNeutral = (i: number) =>
+    data[i] - data[i + 2] < NEUTRAL_RED && data[i] - data[i + 1] < NEUTRAL_RED_G
   const isInk = (i: number) =>
     job.mode === 'warm'
       ? lumAt(i) < 170 && data[i + 2] - data[i] < BLUE_CAST
-      : lumAt(i) < 170
+      : lumAt(i) < 170 && isNeutral(i)
 
   const x0w = Math.max(0, px(job.win.x0))
   const x1w = Math.min(W, px(job.win.x1))
@@ -102,7 +118,7 @@ async function extract(job: Job, dir: string) {
       const o = (y * w + x) * 4
       const lum = lumAt(i)
       let alpha = 0
-      if (job.mode !== 'warm' || data[i + 2] - data[i] < BLUE_CAST) {
+      if (job.mode === 'warm' ? data[i + 2] - data[i] < BLUE_CAST : isNeutral(i)) {
         alpha = Math.round(255 * Math.min(1, Math.max(0, (LIGHT - lum) / (LIGHT - DARK))))
       }
       if (alpha > 0) inked++
