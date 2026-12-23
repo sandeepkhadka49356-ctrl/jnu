@@ -598,6 +598,69 @@ prefix is accepted and purges nothing. It looks like it worked. Purge
 Everything has no such failure mode, and on a site this size the rewarm is
 not worth optimising.
 
+### Stopping it happening again
+
+Purging is the cure. This is the prevention, and it is worth doing once.
+
+The reason an error gets cached at all is `config/redirects.mjs`:
+
+```js
+{ source: '/images/:path*',
+  headers: [{ key: 'Cache-Control', value: 'public, max-age=2592000' }] }
+```
+
+Next applies that by **URL pattern, whatever the response status**. A 404
+for a file that is not on disk yet goes out stamped "cache me for thirty
+days", and every cache in the chain obeys. Next cannot condition a header
+on status, so the fix does not belong in the app. Caddy knows the status,
+so it belongs there.
+
+In `/etc/caddy/Caddyfile`, the JNU site's `reverse_proxy` line becomes a
+block:
+
+```caddyfile
+reverse_proxy localhost:3000 {
+    @err status 4xx 5xx
+    handle_response @err {
+        route {
+            header Cache-Control "no-store"
+            copy_response
+        }
+    }
+}
+```
+
+Real assets keep their thirty days; nothing with a 4xx or 5xx status can be
+cached by anybody. `route` is not decoration -- Caddy sorts directives into
+its own canonical order inside a block, and without it `copy_response` can
+run before the header is set, which fails silently and looks like the change
+did nothing.
+
+Apply it, keeping a way back:
+
+```bash
+sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak
+sudo nano /etc/caddy/Caddyfile                 # make the edit above
+sudo caddy validate --adapter caddyfile --config /etc/caddy/Caddyfile
+sudo systemctl reload caddy
+```
+
+**Validate before reloading.** `reload` on a bad config leaves the running
+server up with the old one, but `restart` would take both sites down. If it
+goes wrong: `sudo cp /etc/caddy/Caddyfile.bak /etc/caddy/Caddyfile && sudo
+systemctl reload caddy`.
+
+Check it took, on a path that does not exist:
+
+```bash
+curl -sI https://jodhpurnationaluniversityjodhpur.org/images/brand/nope.png \
+  | grep -i cache-control
+```
+
+`no-store` means it is working. `public, max-age=2592000` means it is not.
+The second site on this box proxies to :3001 and can take the same block,
+if its app ever sets long cache headers of its own.
+
 ### Telling a purge from a cache that ignored you
 
 ```bash
