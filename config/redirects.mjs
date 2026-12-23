@@ -95,11 +95,32 @@ function normaliseSource(source) {
   return source.endsWith('/') ? source : `${source}/`
 }
 
-export const redirects = map.map(([source, destination]) => ({
-  source: normaliseSource(source),
-  destination,
-  permanent: true,
-}))
+export const redirects = [
+  ...map.map(([source, destination]) => ({
+    source: normaliseSource(source),
+    destination,
+    permanent: true,
+  })),
+  /**
+   * /images/brand/ became /images/university/.
+   *
+   * The crest, the lockup and the five officers' signatures all lived under
+   * a path segment that content blockers treat as an ad directory, so a
+   * degree certificate rendered for anyone running one came out with no
+   * crest and no signatures -- silently, with no error, on a document whose
+   * whole job is to look official.
+   *
+   * This redirect is NOT what fixes that: a blocker drops the request before
+   * it leaves the browser, so it never sees a redirect. It is here because
+   * the old crest URL went out in page metadata, as the favicon and in
+   * OpenGraph tags, and is sitting in crawler indexes and link-preview
+   * caches that will keep asking for it.
+   *
+   * No trailing slash is added: these end in a filename, which
+   * normaliseSource leaves alone, and so does Next's trailingSlash.
+   */
+  { source: '/images/brand/:file', destination: '/images/university/:file', permanent: true },
+]
 
 /**
  * Security headers, ported from public/_headers for the same reason as above.

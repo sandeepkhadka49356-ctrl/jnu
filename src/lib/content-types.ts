@@ -231,7 +231,7 @@ export function normaliseSite(v: unknown): SiteSettings {
 
 /* ============================================================== branding */
 
-/** Media ids. null falls back to the files shipped in public/images/brand/. */
+/** Media ids. null falls back to the files shipped in public/images/university/. */
 export type Branding = {
   logoId: string | null
   crestId: string | null
@@ -254,12 +254,12 @@ export type ResolvedBranding = {
 
 export const FALLBACK_BRANDING: ResolvedBranding = {
   logo: {
-    src: '/images/brand/jnu-logo-lockup.png',
-    srcSet: '/images/brand/jnu-logo-lockup.png 317w, /images/brand/jnu-logo-lockup@2x.png 634w',
+    src: '/images/university/jnu-logo-lockup.png',
+    srcSet: '/images/university/jnu-logo-lockup.png 317w, /images/university/jnu-logo-lockup@2x.png 634w',
     width: 317,
     height: 78,
   },
-  crest: '/images/brand/jnu-crest.png',
+  crest: '/images/university/jnu-crest.png',
   ogImage: '/og/default.jpg',
 }
 

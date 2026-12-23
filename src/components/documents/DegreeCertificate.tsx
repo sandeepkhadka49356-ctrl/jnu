@@ -227,7 +227,7 @@ export function DegreeCertificate({
           top: mm(0.93),
           width: mm(32.3),
           height: mm(25.6),
-          backgroundImage: 'url(/images/brand/jnu-crest-degree.png)',
+          backgroundImage: 'url(/images/university/jnu-crest-degree.png)',
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
         }}
@@ -401,7 +401,7 @@ export function DegreeCertificate({
           width: mm(57.66),
           height: mm(59.44),
           opacity: 0.23,
-          backgroundImage: 'url(/images/brand/jnu-crest-degree.png)',
+          backgroundImage: 'url(/images/university/jnu-crest-degree.png)',
           backgroundSize: '100% 100%',
           backgroundRepeat: 'no-repeat',
         }}

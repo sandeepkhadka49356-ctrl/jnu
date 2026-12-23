@@ -43,10 +43,10 @@ export async function generateMetadata(): Promise<Metadata> {
     formatDetection: { telephone: false, address: false, email: false },
     robots: { index: true, follow: true },
     // Favicon and home-screen icon follow the crest set in Branding; the
-    // files in public/images/brand are the fallback when none is set.
+    // files in public/images/university are the fallback when none is set.
     icons: {
-      icon: branding.crest === '/images/brand/jnu-crest.png' ? '/images/brand/icon.png' : branding.crest,
-      apple: branding.crest === '/images/brand/jnu-crest.png' ? '/images/brand/apple-icon.png' : branding.crest,
+      icon: branding.crest === '/images/university/jnu-crest.png' ? '/images/university/icon.png' : branding.crest,
+      apple: branding.crest === '/images/university/jnu-crest.png' ? '/images/university/apple-icon.png' : branding.crest,
     },
   }
 }

@@ -11,7 +11,7 @@
  * classes as a prop instead of importing next/font.
  *
  * Output goes to public/__preview/ (git-ignored) so a static server rooted at
- * public/ resolves /images/brand/… exactly as the real site does.
+ * public/ resolves /images/university/… exactly as the real site does.
  */
 
 import { existsSync, mkdirSync, copyFileSync, writeFileSync, readdirSync } from 'node:fs'

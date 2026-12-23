@@ -28,7 +28,7 @@ import { join } from 'node:path'
 
 import sharp from 'sharp'
 
-const OUT_DIR = join('public', 'images', 'brand')
+const OUT_DIR = join('public', 'images', 'university')
 
 type Job = {
   /** Reference image. */

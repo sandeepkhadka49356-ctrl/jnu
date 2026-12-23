@@ -32,7 +32,7 @@ const RULE = '#111'
 
 /** The crest as the documents print it: the same artwork in one violet ink.
  *  Built by scripts/make-violet-crest.ts; the website keeps the colour one. */
-const CREST = '/images/brand/jnu-crest-violet.png'
+const CREST = '/images/university/jnu-crest-violet.png'
 
 /** Column boundaries of the marks table, in millimetres from the left edge. */
 const COL = {

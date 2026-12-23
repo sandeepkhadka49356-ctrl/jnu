@@ -31,7 +31,7 @@ import { At, DevanagariMasthead, DocumentSheet, TiledWatermark, mm } from './she
 /** The documents' one violet ink, measured off the client's marks sheet. */
 const VIOLET = 'rgb(56,40,128)'
 
-const CREST = '/images/brand/jnu-crest-violet.png'
+const CREST = '/images/university/jnu-crest-violet.png'
 
 /**
  * Where the writing area begins and ends. Exported so a future letter

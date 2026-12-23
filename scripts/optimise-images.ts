@@ -14,10 +14,10 @@
  * What it writes:
  *   public/images/carousel/<slug>-<w>.{avif,webp,jpg}   homepage slides
  *   public/images/gallery/<slug>.{webp,jpg}             Photo Tour
- *   public/images/brand/jnu-logo-lockup[@2x].png        header logo
- *   public/images/brand/jnu-logo-lockup.png             also the schema logo
- *   public/images/brand/jnu-crest.png                   crest, cut from the lockup
- *   public/images/brand/icon.png, apple-icon.png        default favicon + icon
+ *   public/images/university/jnu-logo-lockup[@2x].png        header logo
+ *   public/images/university/jnu-logo-lockup.png             also the schema logo
+ *   public/images/university/jnu-crest.png                   crest, cut from the lockup
+ *   public/images/university/icon.png, apple-icon.png        default favicon + icon
  *   public/og/default.jpg                               1200x630 social share card
  *
  * Idempotent; safe to re-run after replacing any original.
@@ -95,7 +95,7 @@ async function buildGallery() {
 
 /* ------------------------------------------------------------------ brand */
 async function buildBrand() {
-  const dir = out('public', 'images', 'brand')
+  const dir = out('public', 'images', 'university')
   await clean(dir)
   const lockup = src('JNU_LOGO.png')
   const { width = 634 } = await sharp(lockup).metadata()
@@ -134,12 +134,12 @@ async function buildBrand() {
     .toBuffer()
 
   await sharp(crestSquare).png().toFile(path.join(dir, 'jnu-crest.png'))
-  await sharp(crestSquare).resize(48, 48, { kernel: 'lanczos3' }).png().toFile(out('public', 'images', 'brand', 'icon.png'))
+  await sharp(crestSquare).resize(48, 48, { kernel: 'lanczos3' }).png().toFile(out('public', 'images', 'university', 'icon.png'))
   // Home-screen icon: crest on white, iOS masks transparency to black.
   await sharp({ create: { width: 180, height: 180, channels: 4, background: '#ffffff' } })
     .composite([{ input: await sharp(crestSquare).resize(152, 152, { kernel: 'lanczos3' }).toBuffer(), gravity: 'center' }])
     .png()
-    .toFile(out('public', 'images', 'brand', 'apple-icon.png'))
+    .toFile(out('public', 'images', 'university', 'apple-icon.png'))
 
   console.log(`brand:   lockup 1x/2x png, crest ${side}px, favicon, apple icon`)
   return { crestSize: side }

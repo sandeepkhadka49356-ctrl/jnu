@@ -663,7 +663,7 @@ systemctl reload caddy`.
 Check it took, on a path that does not exist:
 
 ```bash
-curl -sI https://jodhpurnationaluniversityjodhpur.org/images/brand/nope.png \
+curl -sI https://jodhpurnationaluniversityjodhpur.org/images/university/nope.png \
   | grep -i cache-control
 ```
 
@@ -674,7 +674,7 @@ if its app ever sets long cache headers of its own.
 ### Telling a purge from a cache that ignored you
 
 ```bash
-curl -sI https://jodhpurnationaluniversityjodhpur.org/images/brand/jnu-crest.png \
+curl -sI https://jodhpurnationaluniversityjodhpur.org/images/university/jnu-crest.png \
   | grep -iE '^HTTP|^cf-cache-status|^age:'
 ```
 
@@ -689,7 +689,7 @@ directly, bypassing the proxy (substitute the server's own IP):
 ```bash
 curl -sk --resolve jodhpurnationaluniversityjodhpur.org:443:YOUR_SERVER_IP \
   -o /dev/null -w '%{http_code} %{size_download}\n' \
-  https://jodhpurnationaluniversityjodhpur.org/images/brand/jnu-crest.png
+  https://jodhpurnationaluniversityjodhpur.org/images/university/jnu-crest.png
 ```
 
 200 with a real byte count from the origin, 404 through the proxy, is a cache

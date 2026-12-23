@@ -63,11 +63,11 @@ async function mediaUrl(id: string | null, width: number): Promise<string | null
  * to nothing.
  */
 const FACSIMILE = {
-  controller: '/images/brand/signature-controller.png',
-  chancellor: '/images/brand/signature-chancellor.png',
-  viceChancellor: '/images/brand/signature-vice-chancellor.png',
-  registrar: '/images/brand/signature-registrar.png',
-  asstRegistrar: '/images/brand/signature-asst-registrar.png',
+  controller: '/images/university/signature-controller.png',
+  chancellor: '/images/university/signature-chancellor.png',
+  viceChancellor: '/images/university/signature-vice-chancellor.png',
+  registrar: '/images/university/signature-registrar.png',
+  asstRegistrar: '/images/university/signature-asst-registrar.png',
 } as const
 
 /** An uploaded signature if the office has set one, else the facsimile. */

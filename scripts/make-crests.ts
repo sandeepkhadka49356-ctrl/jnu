@@ -34,7 +34,7 @@ import { statSync } from 'node:fs'
 
 import sharp from 'sharp'
 
-const SRC = 'public/images/brand/jnu-crest.png'
+const SRC = 'public/images/university/jnu-crest.png'
 
 type Ink = [number, number, number]
 const WHITE: Ink = [255, 255, 255]
@@ -280,7 +280,7 @@ async function build(v: (typeof VARIANTS)[number], OUT: string) {
 
 async function main() {
   for (const v of VARIANTS) {
-    await build(v, `public/images/brand/jnu-crest-${v.name}.png`)
+    await build(v, `public/images/university/jnu-crest-${v.name}.png`)
   }
 }
 
