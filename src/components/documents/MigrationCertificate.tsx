@@ -354,31 +354,105 @@ export function MigrationCertificate({
       </At>
 
       {/* --------------------------------------------------------- date */}
-      {/*
-       * Same three-part construction as the fields above, with its own
-       * numbers: this leader is a 1.336mm pitch against the body's 1.493,
-       * and the date is set wider still than the other fills — 30.07mm
-       * across where EB Garamond at a matching 3.38mm digit height sets
-       * 25.07. The 1.10 squeeze and the quarter-millimetre of tracking
-       * reproduce the client's glyph width and overall length together;
-       * either alone gets one and misses the other by 9%.
-       */}
-      <At x={9.05} y={235.07} size={15} font="serif" color={MAROON}>
-        {`${doc.place}, Dated`}
-      </At>
-      <DottedRun from={42.13} to={76.86} y={239.43} color={MAROON} pitch={1.336} dia={0.6} />
-      <At
-        x={49.72}
-        y={233.33}
-        size={15}
-        weight={700}
-        font="title"
-        color={VALUE}
-        letterSpacing={0.25}
-        style={{ transform: 'scaleX(1.10)', transformOrigin: '0 0' }}
-      >
-        {doc.dated}
-      </At>
+      <DateLine place={doc.place} dated={doc.dated} />
     </DocumentSheet>
+  )
+}
+
+/**
+ * The closing "<place>, Dated ......." line.
+ *
+ * Three parts, same construction as the fields above with its own numbers:
+ * the leader is a 1.336mm pitch against the body's 1.493, and the date is
+ * set wider still than the other fills — 30.07mm across where EB Garamond
+ * at a matching 3.38mm digit height sets 25.07. The 1.10 squeeze and the
+ * quarter-millimetre of tracking reproduce the client's glyph width and
+ * overall length together; either alone gets one and misses the other by 9%.
+ *
+ * Unlike every other line on the sheet this one is laid out by flow, not by
+ * absolute millimetres. The label carries `place`, which the registrar sets
+ * in Admin -> Examinations, so its width is not a constant: the specimen's
+ * "Jodhpur" sets 17.05mm but "Jodhpur, Rajasthan" sets 40.56mm, and against
+ * fixed coordinates the longer one runs straight through the leader and the
+ * date. A flex row lets the leader and the date move right with the label
+ * instead. The numbers below are the specimen's own geometry, re-expressed
+ * as offsets from the label's end, and reproduce it exactly for "Jodhpur":
+ *
+ *   label  x 9.05   y 235.07        (ends at 41.17 for the specimen)
+ *   dots   41.46 -> 77.53, centred on y 239.43
+ *   date   x 49.72  y 233.33
+ *
+ * There is 108mm of empty page to the right of the leader at this height —
+ * the seal stops at y 215 — so a long place has room to push into.
+ */
+const DATE = {
+  /** Label's own origin, as measured. */
+  x: 9.05,
+  y: 235.07,
+  pt: 15,
+  /** Gap from the label's right edge to the leader block's left edge. */
+  gap: 0.284,
+  /** The leader, as DottedRun would have drawn it from 42.13 to 76.86. */
+  dots: { width: 36.072, pitch: 1.336, dia: 0.6, top: 4.06 },
+  /** The date, relative to the leader block's own top-left corner. */
+  value: { left: 8.264, top: -5.8, pt: 15, squeeze: 1.1, tracking: 0.25 },
+} as const
+
+function DateLine({ place, dated }: { place: string; dated: string }) {
+  const { pitch, dia } = DATE.dots
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${pitch} ${dia}">` +
+    `<circle cx="${pitch / 2}" cy="${dia / 2}" r="${dia / 2}" fill="${MAROON}"/></svg>`
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        left: mm(DATE.x),
+        top: mm(DATE.y),
+        display: 'flex',
+        alignItems: 'flex-start',
+        whiteSpace: 'pre',
+        fontFamily: 'var(--doc-serif)',
+        fontSize: `${DATE.pt}pt`,
+        lineHeight: 1.15,
+        color: MAROON,
+      }}
+    >
+      <span>{`${place}, Dated`}</span>
+      <div
+        aria-hidden={false}
+        style={{
+          position: 'relative',
+          flex: '0 0 auto',
+          marginLeft: mm(DATE.gap),
+          marginTop: mm(DATE.dots.top),
+          width: mm(DATE.dots.width),
+          height: mm(dia),
+          backgroundImage: `url("data:image/svg+xml,${encodeURIComponent(svg)}")`,
+          backgroundSize: `${mm(pitch)} ${mm(dia)}`,
+          backgroundRepeat: 'repeat-x',
+          backgroundPosition: 'right bottom',
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
+        }}
+      >
+        <div
+          style={{
+            position: 'absolute',
+            left: mm(DATE.value.left),
+            top: mm(DATE.value.top),
+            fontFamily: 'var(--doc-title)',
+            fontSize: `${DATE.value.pt}pt`,
+            fontWeight: 700,
+            letterSpacing: `${DATE.value.tracking}mm`,
+            color: VALUE,
+            transform: `scaleX(${DATE.value.squeeze})`,
+            transformOrigin: '0 0',
+          }}
+        >
+          {dated}
+        </div>
+      </div>
+    </div>
   )
 }
