@@ -107,9 +107,18 @@ function paperRow(s: Subject): PaperRow {
   }
 }
 
+/**
+ * Print-time corrections the registrar may type into the preview.
+ *
+ * issuedOn is deliberately NOT here any more. A print-time override is fine
+ * for wording -- the examination line, the attempt -- because nothing else
+ * claims to know it. A date is different: the QR code on the same sheet
+ * resolves to a page that states the issue date, and that page can only
+ * read the record. An override therefore printed one date and verified as
+ * another. It lives on Result.issuedOn now.
+ */
 export type MarksOverrides = {
   examLabel?: string
-  issuedOn?: string
   attempt?: string
 }
 
@@ -241,9 +250,14 @@ export async function buildStatementOfMarks(
       percentageOf(result.marksObtained, result.marksMax)
     ),
     summary,
-    issuedOn:
-      overrides.issuedOn?.trim() ||
-      issuedOnLabel(result.publishedAt ?? result.updatedAt),
+    /*
+     * From the record. This used to accept a free-text override, which
+     * printed a date that was stored nowhere -- so the QR code on the very
+     * same sheet resolved to a page showing a different one. The office
+     * sets Result.issuedOn instead, and /api/results/verify reads the same
+     * expression, so the paper and the page cannot disagree.
+     */
+    issuedOn: issuedOnLabel(result.issuedOn ?? result.publishedAt ?? result.updatedAt),
     place: exams.place || 'Jodhpur',
     // Only a published result carries a code anyone can resolve. An
     // unpublished sheet must not print one that looks verifiable.

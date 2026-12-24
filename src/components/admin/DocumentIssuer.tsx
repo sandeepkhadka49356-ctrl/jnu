@@ -57,6 +57,8 @@ type Student = {
 }
 
 type ResultRow = {
+  /** YYYY-MM-DD, already resolved to what the sheet will print. */
+  issuedOn: string
   id: string
   semester: string
   examSession: string
@@ -208,9 +210,16 @@ export function DocumentIssuer() {
    * row, so a print-only override would put a date on paper that the
    * university's own register contradicts.
    */
-  async function redate(id: string, ymd: string) {
+  async function redate(kind: Kind, id: string, ymd: string) {
     if (!data || !ymd) return
-    const res = await fetch(`/api/admin/documents/${id}`, {
+    /*
+     * Two registers, because the documents come from two tables: a
+     * statement of marks is a Result, a migration or provisional is an
+     * IssuedDocument. Either way the date is written to the record and
+     * never to the print, so the QR code and the paper agree.
+     */
+    const url = kind === 'marks' ? `/api/results/${id}` : `/api/admin/documents/${id}`
+    const res = await fetch(url, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ issuedOn: ymd }),
@@ -422,8 +431,12 @@ export function DocumentIssuer() {
           }}
           onPrinted={(message) => status.show({ tone: 'ok', text: message })}
           onError={(message) => status.show({ tone: 'error', text: message })}
-          issuedOn={data?.issued.find((d) => d.id === selection.id)?.issuedOn ?? null}
-          onReDate={(ymd) => void redate(selection.id, ymd)}
+          issuedOn={
+            selection.kind === 'marks'
+              ? (data?.results.find((r) => r.id === selection.id)?.issuedOn ?? null)
+              : (data?.issued.find((x) => x.id === selection.id)?.issuedOn ?? null)
+          }
+          onReDate={(ymd) => void redate(selection.kind, selection.id, ymd)}
         />
       ) : null}
     </div>
@@ -438,7 +451,6 @@ const EDITABLE: Record<Kind, { key: string; label: string; hint: string }[]> = {
       label: 'Examination line',
       hint: 'As it should read on the sheet, e.g. "IV Sem Examination (JUNE 2018)".',
     },
-    { key: 'issuedOn', label: 'Issued on', hint: 'e.g. "09 MARCH 2017". Blank uses the publication date.' },
     { key: 'attempt', label: 'Attempt', hint: 'Blank uses the attempt recorded against the result.' },
   ],
   degree: [

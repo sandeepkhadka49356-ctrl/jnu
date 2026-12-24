@@ -81,6 +81,7 @@ export async function GET(req: Request) {
       where,
       select: {
         serialNo: true,
+        issuedOn: true,
         updatedAt: true,
         rollNo: true,
         studentName: true,
@@ -163,7 +164,7 @@ export async function GET(req: Request) {
          * so the fallback agrees too, rather than this showing a dash where
          * the paper shows a date.
          */
-        issuedOn: issuedOnLabel(row.publishedAt ?? row.updatedAt),
+        issuedOn: issuedOnLabel(row.issuedOn ?? row.publishedAt ?? row.updatedAt),
       },
     })
   } catch (e) {

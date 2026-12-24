@@ -35,7 +35,6 @@ export async function GET(req: Request) {
       case 'marks': {
         const doc = await buildStatementOfMarks(id, {
           examLabel: str('examLabel'),
-          issuedOn: str('issuedOn'),
           attempt: str('attempt'),
         })
         return doc ? ok({ kind, doc }) : fail('No such result.', 404)

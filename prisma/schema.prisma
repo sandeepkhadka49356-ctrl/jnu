@@ -104,6 +104,19 @@ model Result {
   /// the date of birth, so that walking the range buys nothing. Never make
   /// it sufficient on its own: the verify response carries the candidate's
   /// parents' names and date of birth.
+  /// The date the sheet is issued on, when the office sets one.
+  ///
+  /// Null means "the day it was published", which is what the sheet printed
+  /// before this column existed and still prints when it is null. It is a
+  /// separate column rather than an edit to publishedAt because the two
+  /// answer different questions -- when the result was released, and when
+  /// this piece of paper was handed over -- and backdating the first would
+  /// change what students see in their portal.
+  ///
+  /// On the record rather than a print-time override, which is what it used
+  /// to be. An override printed a date that was stored nowhere, so the QR
+  /// code on that very sheet resolved to a page showing a different one.
+  issuedOn      DateTime?
   serialNo      String?   @unique
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt

@@ -60,6 +60,12 @@ export async function GET(req: Request) {
       },
       results: results.map((r) => ({
         id: r.id,
+        /*
+         * The date the sheet will print, as YYYY-MM-DD for a date input.
+         * Same precedence buildStatementOfMarks uses, so the picker opens
+         * showing what the paper actually says rather than a blank box.
+         */
+        issuedOn: (r.issuedOn ?? r.publishedAt ?? r.updatedAt).toISOString().slice(0, 10),
         semester: r.semester,
         examSession: r.examSession,
         published: r.published,

@@ -4,16 +4,49 @@ import { body, requirePermission, s as str } from '@/lib/admin-route'
 import { marksProblem } from '@/lib/results-validate'
 import { ok, fail, handleError, readJson } from '@/lib/api'
 import { newVerifyToken } from '@/lib/marksheet-token'
+import { parseYmd } from '@/lib/marksheet'
 
 export const dynamic = 'force-dynamic'
 
-/** PATCH /api/results/:id — staff only. Publishes or unpublishes a result. */
+/**
+ * PATCH /api/results/:id — staff only.
+ *
+ * { published?: boolean, issuedOn?: 'YYYY-MM-DD' | null }
+ *
+ * Publishes or unpublishes a result, and sets the date its statement of
+ * marks is issued on. The date is a column rather than a print-time
+ * override because the QR code on the sheet resolves to a page that states
+ * the same date, and that page can only read the record — an override
+ * printed one date and verified as another. Null restores the default,
+ * which is the day the result was published.
+ */
 export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   try {
     const user = await requirePermission('results.manage')
     const { id } = await ctx.params
-    const body = await readJson<{ published?: boolean }>(req)
-    if (typeof body?.published !== 'boolean') return fail('`published` must be true or false.')
+    const body = await readJson<{ published?: boolean; issuedOn?: string | null }>(req)
+    const wantsPublish = typeof body?.published === 'boolean'
+    const wantsDate = body !== null && body !== undefined && 'issuedOn' in body
+    if (!wantsPublish && !wantsDate) {
+      return fail('Nothing to change: send `published`, `issuedOn`, or both.')
+    }
+
+    /*
+     * Noon UTC, as the migration and provisional register uses. The column
+     * is a DateTime but a calendar day is what is meant, and issuedOnLabel()
+     * reads it in the server's zone — midnight UTC is the previous evening
+     * anywhere west of Greenwich, which would print the wrong day.
+     */
+    let issuedOn: Date | null | undefined
+    if (wantsDate) {
+      if (body.issuedOn === null || body.issuedOn === '') {
+        issuedOn = null
+      } else {
+        const ymd = parseYmd(String(body.issuedOn))
+        if (!ymd) return fail('Enter the date of issue as a valid calendar date.')
+        issuedOn = new Date(`${ymd}T12:00:00.000Z`)
+      }
+    }
 
     const existing = await db.result.findUnique({ where: { id } })
     if (!existing) return fail('No such result.', 404)
@@ -21,20 +54,30 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     const row = await db.result.update({
       where: { id },
       data: {
-        published: body.published,
-        publishedAt: body.published ? new Date() : null,
+        ...(wantsDate ? { issuedOn } : {}),
+        ...(wantsPublish
+          ? { published: body.published, publishedAt: body.published ? new Date() : null }
+          : {}),
         // The serial is issued on first publication and then kept for good,
         // including across unpublish/republish: a sheet already printed with
         // it must still verify against the same record.
-        ...(body.published && !existing.verifyToken ? { verifyToken: newVerifyToken() } : {}),
+        ...(wantsPublish && body.published && !existing.verifyToken
+          ? { verifyToken: newVerifyToken() }
+          : {}),
       },
     })
 
-    await audit(
-      user,
-      body.published ? 'result.publish' : 'result.unpublish',
-      `${row.rollNo} — ${row.semester}`
-    )
+    const what = `${row.rollNo} — ${row.semester}`
+    if (wantsPublish) {
+      await audit(user, body.published ? 'result.publish' : 'result.unpublish', what)
+    }
+    if (wantsDate) {
+      await audit(
+        user,
+        'result.redate',
+        `${what}: issued on ${issuedOn ? issuedOn.toISOString().slice(0, 10) : 'default (date of publication)'}`
+      )
+    }
     return ok({ result: { ...row, subjects: JSON.parse(row.subjects) } })
   } catch (e) {
     return handleError(e)
