@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import { ok, fail, handleError } from '@/lib/api'
-import { formatSerial, parseSerial } from '@/lib/marksheet'
+import { formatSerial, isShortSerial, parseDob, parseSerial } from '@/lib/marksheet'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -13,9 +13,24 @@ export const dynamic = 'force-dynamic'
  * printed on it are the marks on record. A sheet edited before printing
  * returns different figures from this, which is the whole point.
  *
- * Returns what the sheet already shows and nothing more: no date of birth,
- * no parents' names, no photograph. The serial is 60 random bits and the
- * route is rate limited, so it cannot be used to browse other students.
+ * Two ways in, because the sheet carries two numbers.
+ *
+ *   ?sn=JNU-SOM-XXXX-XXXX-XXXX     the 60-bit token the QR code encodes.
+ *                                  Unguessable, so it stands on its own.
+ *   ?sn=219035&rollNo=…&dob=…      the six-digit S.NO. a human reads off
+ *                                  the page. 900,000 values is a reference
+ *                                  and not a secret, so it is only accepted
+ *                                  together with the roll number and the
+ *                                  date of birth.
+ *
+ * The distinction matters because the response carries what the sheet shows,
+ * and the sheet shows the candidate's parents' names and -- through the
+ * register -- their date of birth. Walking six digits must not hand those
+ * out. (An earlier version of this comment claimed no date of birth or
+ * parents' names were returned; that stopped being true when the identity
+ * fields were added so the paper could be checked against the record.)
+ *
+ * Rate limited either way.
  *
  * A result the exam cell has since unpublished is reported as WITHDRAWN, not
  * as unknown. A printed sheet for it may still be in circulation, and whoever
@@ -32,13 +47,39 @@ export async function GET(req: Request) {
       )
     }
 
-    const raw = new URL(req.url).searchParams.get('sn') ?? ''
-    const token = parseSerial(raw)
-    if (!token) return fail('Enter the serial number exactly as printed on the statement.')
+    const params = new URL(req.url).searchParams
+    const raw = (params.get('sn') ?? '').trim()
 
-    const row = await db.result.findUnique({
-      where: { verifyToken: token },
+    /*
+     * Which of the two numbers is this? The six-digit form is checked first
+     * because parseSerial() would otherwise never match it anyway, and the
+     * failure message should tell the reader what is actually missing.
+     */
+    let where: { verifyToken: string } | { serialNo: string }
+    let requiredDob: string | null = null
+    let requiredRollNo: string | null = null
+
+    if (isShortSerial(raw)) {
+      const rollNo = (params.get('rollNo') ?? '').trim().toUpperCase()
+      const dob = parseDob(params.get('dob') ?? '')
+      if (!rollNo || !dob) {
+        return fail(
+          'The six-digit number on its own is not enough. Enter the roll number and the date of birth printed on the statement as well.'
+        )
+      }
+      where = { serialNo: raw }
+      requiredRollNo = rollNo
+      requiredDob = dob
+    } else {
+      const token = parseSerial(raw)
+      if (!token) return fail('Enter the serial number exactly as printed on the statement.')
+      where = { verifyToken: token }
+    }
+
+    const row = await db.result.findFirst({
+      where,
       select: {
+        serialNo: true,
         rollNo: true,
         studentName: true,
         programme: true,
@@ -75,9 +116,25 @@ export async function GET(req: Request) {
         select: { enrollmentNo: true, fatherName: true, motherName: true, dob: true },
       }))
 
+    /*
+     * For the six-digit path, the number alone proved nothing: the roll
+     * number and the date of birth have to match the record too.
+     *
+     * Deliberately the same answer as an unknown serial. Saying "that serial
+     * exists but the date of birth is wrong" would turn the range into a
+     * directory -- walk it, collect the hits, and you know every serial in
+     * use and the roll number attached to each.
+     */
+    if (requiredRollNo !== null || requiredDob !== null) {
+      const rollMatches = row.rollNo.toUpperCase() === requiredRollNo
+      const dobMatches = identity?.dob != null && identity.dob === requiredDob
+      if (!rollMatches || !dobMatches) return ok({ marksheet: null })
+    }
+
     return ok({
       marksheet: {
-        serial: formatSerial(token),
+        /* What the sheet prints, so the reader can compare it to the paper. */
+        serial: row.serialNo ?? formatSerial(parseSerial(raw) ?? ''),
         rollNo: row.rollNo,
         enrollmentNo: identity?.enrollmentNo ?? null,
         studentName: row.studentName,

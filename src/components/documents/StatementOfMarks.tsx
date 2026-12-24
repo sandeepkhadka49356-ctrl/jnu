@@ -207,30 +207,28 @@ export function StatementOfMarks({
        * and Arimo 700 gives 582. 9.8pt is right either way — the string
        * measures 21.54mm in both — so the weight was the whole defect.
        *
-       * The number itself deliberately does NOT match the specimen, and this
-       * is settled rather than outstanding. The 2017 sheet prints a
-       * six-digit S.No.; this prints the verifiable serial, 22 characters of
-       * `JNU-SOM-XXXX-XXXX-XXXX`. The client was asked which the line should
-       * carry and chose the verifiable one, so do not "correct" it back to
-       * six digits to match the sample.
+       * The number now matches the specimen's form: six digits, as
+       * `S.NO. 219035`. It did not used to.
        *
-       * The reason it is not a free choice: the serial on this line is what
-       * the QR and the side barcode encode, and the public verify endpoint
-       * resolves it through parseSerial(), which requires the 12-character
-       * token (see lib/marksheet.ts and api/results/verify). A six-digit
-       * number would not resolve. Printing one would mean issuing a second,
-       * human-readable reference alongside the verifiable serial — a new
-       * field, not a formatting change. The provisional and migration
-       * certificates do print six digits, because their serials are
-       * presentational only (lib/documents/format.ts, newSerialNo).
+       * This line used to print the 22-character verifiable serial,
+       * `JNU-SOM-XXXX-XXXX-XXXX`, because that serial was also the
+       * credential -- the public verify endpoint resolved it and nothing
+       * else, so a six-digit number simply would not have worked. The
+       * client was asked at the time and chose the verifiable one.
        *
-       * Hence the box is wider than the specimen's. `JNU-SOM-WWWW-WWWW-WWWW`
-       * measures 68.33mm at this weight against the 55.7mm the specimen
-       * allows. Measured, not guessed: the widest glyph in SERIAL_ALPHABET
-       * is W, and two of the sample serials already overflowed. Nothing else
-       * sits on this row until the university name at y=15, so the field
-       * grows leftwards; it is right-aligned, so the line still ends exactly
-       * where the specimen's does.
+       * That choice was revisited: the sheet now carries both numbers, each
+       * doing one job. Result.serialNo is the six digits printed here, a
+       * human-readable handle for an office counter. Result.verifyToken is
+       * still issued, is still 60 random bits, and is still what the QR
+       * code encodes, so scanning the sheet verifies it in one step exactly
+       * as before. Typing the six digits asks for the roll number and the
+       * date of birth as well, because 900,000 values is a reference and
+       * not a secret and the response carries the candidate's parents'
+       * names. See api/results/verify and lib/marksheet-token.
+       *
+       * The box can be the specimen's width again as a result. It is still
+       * right-aligned and still ends where the specimen's does, so nothing
+       * below it moved.
        */}
       <At x={118} y={7.1} w={77} align="right" size={9.8} weight={400}>
         {`S.NO. ${doc.serialNo}`}

@@ -16,12 +16,12 @@ import type {
  */
 
 export const SAMPLE_MARKS: StatementOfMarksDoc = {
-  // The long form, because that is what buildStatementOfMarks actually
-  // prints: `formatSerial(result.verifyToken, 'SOM')`. The client's specimens
-  // carry a six-digit number, and a sample that copied them would be showing
-  // a document the system never produces — the S.No. box has to be proved
-  // against the string that really lands in it.
-  serialNo: 'JNU-SOM-7K3M-Q9XA-2BCD',
+  // Six digits, because that is now what buildStatementOfMarks prints:
+  // Result.serialNo, not the verifiable token. The sample has to show the
+  // string that really lands in the box — it used to be the long form, and
+  // was deliberately long for that same reason, until the sheet grew a
+  // separate human-readable number. See StatementOfMarks, the S.No. field.
+  serialNo: '219035',
   programme: 'BACHELOR OF COMPUTER APPLICATIONS',
   examLabel: 'I Sem Examination (DEC 2016)',
   candidateName: 'SPECIMEN CANDIDATE NAME',
@@ -53,7 +53,7 @@ export const SAMPLE_MARKS: StatementOfMarksDoc = {
 /** The final semester, which also carries the running-totals strip. */
 export const SAMPLE_MARKS_FINAL: StatementOfMarksDoc = {
   ...SAMPLE_MARKS,
-  serialNo: 'JNU-SOM-4T8N-P2VR-6HJS',
+  serialNo: '219036',
   verifyUrl:
     'https://www.jodhpurnationaluniversityjodhpur.org/verify/marksheet/?sn=JNU-SOM-4T8N-P2VR-6HJS',
   examLabel: 'VI Sem Examination (JUNE 2019)',

@@ -88,6 +88,23 @@ model Result {
   /// sheet edited before printing will not match the record this returns.
   /// Issued when the result is first published and never changed after.
   verifyToken   String?   @unique
+  /// Six-digit reference printed as "S.NO." on the sheet, as the 2017
+  /// specimens carry.
+  ///
+  /// NOT the verification credential -- verifyToken above is, and it is what
+  /// the QR code and the side barcode encode. This is a human-readable
+  /// handle for an office counter and for someone typing a number off paper.
+  /// Random within the range rather than a counter, for the same reason
+  /// IssuedDocument.serialNo is: a sequential number tells whoever holds one
+  /// sheet roughly how many the university has issued and what the next one
+  /// will be.
+  ///
+  /// Six digits is 900,000 values, which is a reference and not a secret.
+  /// Verifying by this number therefore also requires the roll number and
+  /// the date of birth, so that walking the range buys nothing. Never make
+  /// it sufficient on its own: the verify response carries the candidate's
+  /// parents' names and date of birth.
+  serialNo      String?   @unique
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

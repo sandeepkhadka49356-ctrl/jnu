@@ -3,6 +3,7 @@ import 'server-only'
 import { db } from '@/lib/db'
 import { readSetting } from '@/lib/content'
 import { divisionFor, formatSerial, percentageOf } from '@/lib/marksheet'
+import { ensureShortSerials } from '@/lib/marksheet-token'
 import { pickVariant, parseVariants } from '@/lib/media-shared'
 import { SITE_URL } from '@/lib/site-url'
 import type { Subject } from '@/lib/store'
@@ -149,6 +150,13 @@ export async function buildStatementOfMarks(
     result.student ??
     (await db.student.findUnique({ where: { rollNo: result.rollNo } }))
 
+  /*
+   * The six-digit S.NO. the sheet prints, issued on first read so older
+   * rows get one without a backfill. See lib/marksheet-token.
+   */
+  const shortSerial =
+    (await ensureShortSerials([{ id: result.id, serialNo: result.serialNo }])).get(result.id) ?? null
+
   const subjects = parseSubjects(result.subjects)
   const papers = subjects.map(paperRow)
 
@@ -205,7 +213,15 @@ export async function buildStatementOfMarks(
   const practicalPapers = papers.filter((p) => p.practical !== null)
 
   return {
-    serialNo: result.verifyToken ? formatSerial(result.verifyToken, 'SOM') : '—',
+    /*
+     * The six digits, as the specimens carry. The verifiable 12-character
+     * token is still issued and still what the QR and the side barcode
+     * encode -- it is simply no longer the thing a human reads off the
+     * page. Verifying by these six digits asks for the roll number and the
+     * date of birth as well, because 900,000 values is a reference and not
+     * a secret. See api/results/verify.
+     */
+    serialNo: shortSerial ?? '—',
     programme: result.programme.toUpperCase(),
     examLabel: overrides.examLabel?.trim() || examLabel(result.semester, result.examSession),
     candidateName: (student?.fullName ?? result.studentName).toUpperCase(),

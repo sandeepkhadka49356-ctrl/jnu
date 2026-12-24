@@ -26,19 +26,34 @@ type State =
  */
 export function MarksheetVerify() {
   const [serial, setSerial] = useState('')
+  const [rollNo, setRollNo] = useState('')
+  const [dob, setDob] = useState('')
   const [state, setState] = useState<State>({ kind: 'idle' })
 
-  async function run(value: string) {
+  /*
+   * The sheet carries two numbers and they are checked differently. The long
+   * token from the QR code stands on its own; the six-digit S.NO. a person
+   * reads off the page is only a reference, so the endpoint also wants the
+   * roll number and the date of birth. Showing those two fields only when
+   * they are needed keeps the common case -- scanning the code -- a single
+   * box, and makes the requirement obvious the moment someone types the
+   * short number instead.
+   */
+  const needsIdentity = /^\d{6}$/.test(serial.trim())
+
+  async function run(value: string, identity?: { rollNo: string; dob: string }) {
     if (!value.trim()) return
     setState({ kind: 'loading' })
-    setState({ kind: 'done', outcome: await verifyMarksheet(value) })
+    setState({ kind: 'done', outcome: await verifyMarksheet(value, identity) })
   }
 
   useEffect(() => {
     const sn = new URLSearchParams(window.location.search).get('sn')
     if (sn) {
       setSerial(sn)
-      void run(sn)
+      // Only the QR's long token auto-runs. A six-digit serial in the query
+      // string still needs the two fields filled in by hand.
+      if (!/^\d{6}$/.test(sn.trim())) void run(sn)
     }
   }, [])
 
@@ -47,14 +62,14 @@ export function MarksheetVerify() {
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          void run(serial)
+          void run(serial, needsIdentity ? { rollNo, dob } : undefined)
         }}
         className="panel no-print mb-6"
       >
         <h2 className="panel-head m-0">Verify a Statement of Marks</h2>
         <div className="panel-body">
           <label htmlFor="ms-sn" className="mb-1.5 block text-[13px] font-semibold text-jnu-800">
-            Sr. No. (printed on the statement)
+            S.No. (printed on the statement)
           </label>
           <div className="flex flex-wrap gap-2">
             <input
@@ -65,15 +80,49 @@ export function MarksheetVerify() {
               maxLength={40}
               value={serial}
               onChange={(e) => setSerial(e.target.value)}
-              placeholder="JNU-SOM-XXXX-XXXX-XXXX"
+              placeholder="219035 or JNU-SOM-XXXX-XXXX-XXXX"
               className="tnum w-full max-w-[320px] rounded border border-hair px-3 py-2 text-[14px] uppercase tracking-wide focus:border-jnu-400"
             />
             <button type="submit" className="btn btn-primary" disabled={state.kind === 'loading'}>
               {state.kind === 'loading' ? 'Checking…' : 'Verify'}
             </button>
           </div>
+          {needsIdentity ? (
+            <div className="mt-3 flex flex-wrap gap-3">
+              <div>
+                <label htmlFor="ms-roll" className="mb-1.5 block text-[13px] font-semibold text-jnu-800">
+                  Roll Number
+                </label>
+                <input
+                  id="ms-roll"
+                  type="text"
+                  autoComplete="off"
+                  required
+                  maxLength={24}
+                  value={rollNo}
+                  onChange={(e) => setRollNo(e.target.value)}
+                  className="tnum w-full max-w-[220px] rounded border border-hair px-3 py-2 text-[14px] uppercase tracking-wide focus:border-jnu-400"
+                />
+              </div>
+              <div>
+                <label htmlFor="ms-dob" className="mb-1.5 block text-[13px] font-semibold text-jnu-800">
+                  Date of Birth
+                </label>
+                <input
+                  id="ms-dob"
+                  type="date"
+                  required
+                  value={dob}
+                  onChange={(e) => setDob(e.target.value)}
+                  className="tnum w-full max-w-[220px] rounded border border-hair px-3 py-2 text-[14px] focus:border-jnu-400"
+                />
+              </div>
+            </div>
+          ) : null}
           <p className="m-0 mt-2 text-xs text-muted">
-            Scanning the QR code on the statement fills this in automatically.
+            {needsIdentity
+              ? 'The six-digit number identifies the sheet but does not prove anything on its own, so the roll number and date of birth are checked with it.'
+              : 'Scanning the QR code on the statement fills this in automatically.'}
           </p>
         </div>
       </form>

@@ -780,9 +780,22 @@ export type MarksheetVerifyOutcome =
   | { kind: 'error'; error: string }
 
 /** Looks up a printed statement of marks by the serial on it. */
-export async function verifyMarksheet(serial: string): Promise<MarksheetVerifyOutcome> {
+export async function verifyMarksheet(
+  serial: string,
+  /**
+   * Required when the serial is the six-digit S.NO. rather than the long
+   * token from the QR code. Six digits is a reference, not a secret, so the
+   * endpoint will not answer on it alone. See api/results/verify.
+   */
+  identity?: { rollNo: string; dob: string }
+): Promise<MarksheetVerifyOutcome> {
+  const q = new URLSearchParams({ sn: serial.trim() })
+  if (identity) {
+    q.set('rollNo', identity.rollNo.trim())
+    q.set('dob', identity.dob.trim())
+  }
   const res = await api<{ marksheet: VerifiedMarksheet | null; withdrawn?: boolean }>(
-    `/api/results/verify?sn=${encodeURIComponent(serial.trim())}`
+    `/api/results/verify?${q}`
   )
   if (!res.ok) return { kind: 'error', error: res.error }
   if (res.data.marksheet) return { kind: 'found', sheet: res.data.marksheet }

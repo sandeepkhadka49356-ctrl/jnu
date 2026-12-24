@@ -86,3 +86,37 @@ export function dottedDate(iso: string): string {
   const [y, m, d] = iso.slice(0, 10).split('-')
   return y && m && d ? `${d}.${m}.${y}` : iso
 }
+
+/* ------------------------------------------------- short serial ("S.NO.") --- */
+
+/**
+ * The six-digit reference printed on the sheet, as the client's specimens
+ * carry (`S.NO. 219035`).
+ *
+ * This is NOT the verification credential. `verifyToken` is, and it is what
+ * the QR code and the side barcode encode. Six digits is 900,000 values —
+ * a reference, not a secret — so verifying by this number also requires the
+ * roll number and the date of birth. See api/results/verify.
+ */
+export const SHORT_SERIAL_MIN = 100000
+export const SHORT_SERIAL_MAX = 999999
+
+/** `'219035'` → true. Rejects anything that is not exactly six digits. */
+export function isShortSerial(input: string): boolean {
+  const n = input.trim()
+  return /^\d{6}$/.test(n) && Number(n) >= SHORT_SERIAL_MIN
+}
+
+/**
+ * A date of birth as it is stored and compared: a plain `YYYY-MM-DD` string,
+ * never a Date. Accepts what a date input sends and what someone types with
+ * slashes, and returns null for anything else.
+ */
+export function parseDob(input: string): string | null {
+  const t = input.trim().replace(/\//g, '-')
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null
+  const [y, m, d] = t.split('-').map(Number)
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null
+  if (y < 1900 || y > new Date().getFullYear()) return null
+  return t
+}
