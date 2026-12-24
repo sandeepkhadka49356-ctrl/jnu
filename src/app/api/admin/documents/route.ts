@@ -126,7 +126,28 @@ export async function POST(req: Request) {
     if (kind === 'PROVISIONAL') {
       if (!b.resultId) return fail('Choose the examination this provisional certificate is for.')
       const result = await db.result.findUnique({ where: { id: b.resultId } })
-      if (!result || result.studentId !== student.id) {
+      /*
+       * Owned by the relation where it is set, and by the roll number where
+       * it is not.
+       *
+       * Result.studentId is nullable because the exam cell imports results
+       * by roll number, usually before the register is populated, and on
+       * this database nearly every row is in that state. Comparing the
+       * relation alone refused every genuine student: the panel offered the
+       * examination in its own dropdown and then said the result was not
+       * theirs.
+       *
+       * A row whose studentId is set and points elsewhere is still refused.
+       * Falling back only when it is null keeps this a fallback rather than
+       * a loosening -- a result that has been linked to another student is
+       * that student's, whatever roll number it carries.
+       */
+      const belongs =
+        result != null &&
+        (result.studentId === student.id ||
+          (result.studentId === null &&
+            result.rollNo.toUpperCase() === student.rollNo.toUpperCase()))
+      if (!belongs || !result) {
         return fail('That examination result does not belong to this student.')
       }
       if (!result.published) {

@@ -261,7 +261,16 @@ export function ConfirmButton({
 
 /* ------------------------------------------------------------ status --- */
 
-export type Status = { tone: 'ok' | 'error'; text: string } | null
+/**
+ * `key` identifies one *showing*, not one message.
+ *
+ * Without it, dismissing a toast and then triggering the identical error
+ * again showed nothing: the dismissal was remembered against the text, and
+ * the text had not changed, so the second press looked like it had done
+ * nothing at all. useStatus() stamps a fresh key on every show(), so the
+ * same sentence twice is two toasts.
+ */
+export type Status = { tone: 'ok' | 'error'; text: string; key?: number } | null
 
 /**
  * Every screen's success and error messages, as a toast in the top right.
@@ -282,18 +291,18 @@ export type Status = { tone: 'ok' | 'error'; text: string } | null
  */
 export function StatusLine({ status }: { status: Status }) {
   const [mounted, setMounted] = useState(false)
-  const [dismissed, setDismissed] = useState<string | null>(null)
+  const [dismissed, setDismissed] = useState<number | null>(null)
   useEffect(() => setMounted(true), [])
-  useEffect(() => setDismissed(null), [status?.text, status?.tone])
+  useEffect(() => setDismissed(null), [status?.key])
 
-  if (!mounted || !status || dismissed === status.text) return null
+  if (!mounted || !status || (status.key !== undefined && dismissed === status.key)) return null
 
   const ok = status.tone === 'ok'
   return createPortal(
     <div className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
       <button
         type="button"
-        onClick={() => setDismissed(status.text)}
+        onClick={() => setDismissed(status.key ?? null)}
         role={ok ? 'status' : 'alert'}
         aria-live={ok ? 'polite' : 'assertive'}
         className={`pointer-events-auto w-full cursor-pointer rounded border-l-4 bg-white px-3.5 py-2.5 text-left text-[13px] shadow-raised transition-opacity hover:opacity-90 ${
@@ -312,15 +321,36 @@ export function StatusLine({ status }: { status: Status }) {
   )
 }
 
-/** Saves, then confirms — and clears the confirmation after a few seconds. */
+/**
+ * Reports what just happened, and takes the message away again.
+ *
+ * Both tones clear themselves now. Errors used to stay until the next
+ * action, on the reasoning that an error which vanishes before it is read
+ * is worse than none -- but a toast that sits in the corner of the screen
+ * indefinitely reads as a current problem long after it has been dealt
+ * with. They get twice as long as a success instead: ten seconds to read a
+ * sentence, against four to notice a tick.
+ *
+ * Every show() is stamped with a fresh key so the same message twice is two
+ * separate toasts. See Status.
+ */
 export function useStatus() {
   const [status, setStatus] = useState<Status>(null)
   const timer = useRef<number | null>(null)
+  const seq = useRef(0)
   useEffect(() => () => { if (timer.current) window.clearTimeout(timer.current) }, [])
-  function show(next: Status, clearAfterMs = 4000) {
-    setStatus(next)
+  function show(next: Status, clearAfterMs?: number) {
+    const key = ++seq.current
+    setStatus(next ? { ...next, key } : null)
     if (timer.current) window.clearTimeout(timer.current)
-    if (next?.tone === 'ok') timer.current = window.setTimeout(() => setStatus(null), clearAfterMs)
+    if (!next) return
+    const ms = clearAfterMs ?? (next.tone === 'ok' ? 4000 : 10000)
+    timer.current = window.setTimeout(
+      // Only clear the showing this timer was started for: a later message
+      // owns the slot now, and clearing it would cut that one short.
+      () => setStatus((cur) => (cur?.key === key ? null : cur)),
+      ms
+    )
   }
   return { status, show, saved: () => show({ tone: 'ok', text: 'Saved. The website has been updated.' }) }
 }
