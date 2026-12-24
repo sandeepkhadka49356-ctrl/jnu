@@ -200,6 +200,32 @@ export function DocumentIssuer() {
     setSelection({ kind: kind.toLowerCase() as Kind, id: json.document.id })
   }
 
+  /**
+   * Corrects the date a migration or provisional certificate was issued on.
+   *
+   * Writes to the register rather than overriding the print. The "Dated"
+   * line on the sheet reads this column, and /verify answers from the same
+   * row, so a print-only override would put a date on paper that the
+   * university's own register contradicts.
+   */
+  async function redate(id: string, ymd: string) {
+    if (!data || !ymd) return
+    const res = await fetch(`/api/admin/documents/${id}`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ issuedOn: ymd }),
+    })
+    const json = await res.json()
+    if (!res.ok) {
+      status.show({ tone: 'error', text: json.error ?? 'Could not change the date of issue.' })
+      return
+    }
+    status.show({ tone: 'ok', text: 'Date of issue updated.' })
+    await load(data.student.rollNo)
+    // Force the preview to rebuild from the changed register row.
+    setSelection((cur) => (cur ? { ...cur } : cur))
+  }
+
   async function cancel(row: IssuedRow) {
     if (!data) return
     const res = await fetch(`/api/admin/documents/${row.id}`, {
@@ -396,6 +422,8 @@ export function DocumentIssuer() {
           }}
           onPrinted={(message) => status.show({ tone: 'ok', text: message })}
           onError={(message) => status.show({ tone: 'error', text: message })}
+          issuedOn={data?.issued.find((d) => d.id === selection.id)?.issuedOn ?? null}
+          onReDate={(ymd) => void redate(selection.id, ymd)}
         />
       ) : null}
     </div>
@@ -432,6 +460,8 @@ function PreviewOverlay({
   onClose,
   onPrinted,
   onError,
+  issuedOn,
+  onReDate,
 }: {
   selection: Selection
   rendered: Rendered
@@ -441,6 +471,9 @@ function PreviewOverlay({
   onClose: () => void
   onPrinted: (message: string) => void
   onError: (message: string) => void
+  /** ISO timestamp from the register row; null for marks and degrees. */
+  issuedOn: string | null
+  onReDate: (ymd: string) => void
 }) {
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
@@ -488,6 +521,7 @@ function PreviewOverlay({
       className="fixed inset-0 z-50 overflow-auto bg-black/70 p-4"
       role="dialog"
       aria-modal="true"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`${KIND_LABEL[selection.kind]} preview`}
     >
       <div className="doc-chrome mx-auto mb-3 flex max-w-[210mm] flex-wrap items-end gap-3 rounded bg-white p-3">
@@ -497,6 +531,27 @@ function PreviewOverlay({
             {rendering ? 'Rebuilding…' : 'A4 portrait. Print at 100% — do not let the driver scale to fit.'}
           </div>
         </div>
+        {/*
+          * Migration and provisional take their printed "Dated" line from
+          * the register, so this is a date picker rather than a free text
+          * box like the fields beside it: a typed date could be written in
+          * a format the sheet does not print, and the sheet's format is
+          * fixed (DD-MM-YYYY, see dashedDate). Changing it writes to the
+          * register immediately -- it is a correction to the record, not a
+          * print-time override, because /verify answers from the same row.
+          */}
+        {issuedOn ? (
+          <label className="block">
+            <span className="mb-1 block text-[12px] font-semibold text-jnu-800">Date of issue</span>
+            <input
+              type="date"
+              value={issuedOn.slice(0, 10)}
+              onChange={(e) => e.target.value && onReDate(e.target.value)}
+              className="tnum w-[170px] rounded border border-hair px-2 py-1.5 text-[13px] focus:border-jnu-400"
+            />
+            <span className="mt-1 block text-[11px] text-muted">Prints as DD-MM-YYYY. Saved to the register.</span>
+          </label>
+        ) : null}
         {fields.map((f) => (
           <div key={f.key} className="min-w-[200px]">
             <Field label={f.label} hint={f.hint}>

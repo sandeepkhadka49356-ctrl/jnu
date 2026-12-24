@@ -72,6 +72,7 @@ export function MarksheetOverlay({
       className="fixed inset-0 z-50 overflow-auto bg-jnu-900/80 p-4"
       role="dialog"
       aria-modal="true"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`Statement of marks, ${row.semester}`}
     >
       <div className="no-print mx-auto mb-3 flex max-w-[210mm] flex-wrap items-center justify-between gap-2">

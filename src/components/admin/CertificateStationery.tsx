@@ -138,6 +138,7 @@ export function StationeryOverlay({
       className="fixed inset-0 z-50 overflow-auto bg-jnu-900/80 p-4"
       role="dialog"
       aria-modal="true"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`Print ${cert.certificate_no} on stationery`}
     >
       <div className="no-print mx-auto mb-3 max-w-[297mm] rounded bg-white p-3">

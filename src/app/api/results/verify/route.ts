@@ -1,6 +1,6 @@
 import { db } from '@/lib/db'
 import { ok, fail, handleError } from '@/lib/api'
-import { formatSerial, isShortSerial, parseDob, parseSerial } from '@/lib/marksheet'
+import { formatSerial, isShortSerial, parseYmd, parseSerial } from '@/lib/marksheet'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
 
     if (isShortSerial(raw)) {
       const rollNo = (params.get('rollNo') ?? '').trim().toUpperCase()
-      const dob = parseDob(params.get('dob') ?? '')
+      const dob = parseYmd(params.get('dob') ?? '')
       if (!rollNo || !dob) {
         return fail(
           'The six-digit number on its own is not enough. Enter the roll number and the date of birth printed on the statement as well.'

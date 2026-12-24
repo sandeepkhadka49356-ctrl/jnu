@@ -401,6 +401,7 @@ function PreviewOverlay({
       className="fixed inset-0 z-50 overflow-auto bg-jnu-900/70 p-4"
       role="dialog"
       aria-modal="true"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       aria-label={`Certificate ${cert.certificate_no}`}
     >
       <div className="mx-auto max-w-[1080px]">

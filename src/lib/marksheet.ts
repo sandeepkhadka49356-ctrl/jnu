@@ -108,11 +108,16 @@ export function isShortSerial(input: string): boolean {
 }
 
 /**
- * A date of birth as it is stored and compared: a plain `YYYY-MM-DD` string,
- * never a Date. Accepts what a date input sends and what someone types with
- * slashes, and returns null for anything else.
+ * A calendar day as this project stores and compares one: a plain
+ * `YYYY-MM-DD` string, never a Date. Accepts what a date input sends and
+ * what someone types with slashes, and returns null for anything else.
+ *
+ * Used for a date of birth, where a Date would be written at midnight in
+ * one zone and read back as the previous day in another, locking a student
+ * out of their own record; and for a certificate's date of issue, where
+ * the same slip would print the wrong day on paper.
  */
-export function parseDob(input: string): string | null {
+export function parseYmd(input: string): string | null {
   const t = input.trim().replace(/\//g, '-')
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null
   const [y, m, d] = t.split('-').map(Number)

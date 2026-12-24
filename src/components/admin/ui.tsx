@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * The admin panel's shared controls.
@@ -262,19 +263,52 @@ export function ConfirmButton({
 
 export type Status = { tone: 'ok' | 'error'; text: string } | null
 
+/**
+ * Every screen's success and error messages, as a toast in the top right.
+ *
+ * It used to be a paragraph in the normal flow, rendered wherever each page
+ * happened to put it. That failed in the two places it mattered most: under
+ * a full-screen preview it was behind the overlay, and on a long form it was
+ * off the top of the screen by the time you pressed Save -- so an error
+ * reported nothing and the action looked like it had done nothing.
+ *
+ * Portalled to <body> so no page's overflow or stacking context can clip it,
+ * and z-60 so it sits above the z-50 document previews. Click to dismiss;
+ * successes also clear themselves (see useStatus), errors do not, because an
+ * error that vanishes before it is read is worse than no error at all.
+ *
+ * The call sites did not change: every page already rendered <StatusLine>,
+ * so moving the markup here moved all twenty-seven of them at once.
+ */
 export function StatusLine({ status }: { status: Status }) {
-  if (!status) return null
-  return (
-    <p
-      role={status.tone === 'error' ? 'alert' : 'status'}
-      className={`m-0 mb-4 rounded border px-3 py-2 text-[13px] ${
-        status.tone === 'ok'
-          ? 'border-[#2c6549]/40 bg-[#2c6549]/5 text-[#2c6549]'
-          : 'border-[#a8322b]/40 bg-[#a8322b]/5 text-[#a8322b]'
-      }`}
-    >
-      {status.text}
-    </p>
+  const [mounted, setMounted] = useState(false)
+  const [dismissed, setDismissed] = useState<string | null>(null)
+  useEffect(() => setMounted(true), [])
+  useEffect(() => setDismissed(null), [status?.text, status?.tone])
+
+  if (!mounted || !status || dismissed === status.text) return null
+
+  const ok = status.tone === 'ok'
+  return createPortal(
+    <div className="pointer-events-none fixed right-4 top-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col items-end gap-2 print:hidden">
+      <button
+        type="button"
+        onClick={() => setDismissed(status.text)}
+        role={ok ? 'status' : 'alert'}
+        aria-live={ok ? 'polite' : 'assertive'}
+        className={`pointer-events-auto w-full cursor-pointer rounded border-l-4 bg-white px-3.5 py-2.5 text-left text-[13px] shadow-raised transition-opacity hover:opacity-90 ${
+          ok
+            ? 'border-l-[#2c6549] text-[#2c6549]'
+            : 'border-l-[#a8322b] text-[#a8322b]'
+        }`}
+      >
+        <span className="mb-0.5 block text-[11px] font-semibold uppercase tracking-wide opacity-70">
+          {ok ? 'Done' : 'Problem'}
+        </span>
+        {status.text}
+      </button>
+    </div>,
+    document.body
   )
 }
 
