@@ -132,6 +132,23 @@ export async function buildStatementOfMarks(
   const exams = await readSetting('examinations')
   const signature = await signatureUrl(exams.signatureId, FACSIMILE.controller)
 
+  /*
+   * The candidate's register entry, by relation where it is set and by roll
+   * number where it is not.
+   *
+   * Result.studentId is nullable because the exam cell imports results by
+   * roll number, usually before the register is populated, and on this
+   * database almost every row is in that state. Reading the relation alone
+   * meant the printed sheet carried an empty Father's Name, an empty
+   * Mother's Name and an em dash for the enrollment number -- on a document
+   * whose whole purpose is to identify a candidate. /api/results/verify
+   * already falls back this way; the printed sheet did not, so the paper and
+   * the page that verifies it disagreed about the same student.
+   */
+  const student =
+    result.student ??
+    (await db.student.findUnique({ where: { rollNo: result.rollNo } }))
+
   const subjects = parseSubjects(result.subjects)
   const papers = subjects.map(paperRow)
 
@@ -191,11 +208,11 @@ export async function buildStatementOfMarks(
     serialNo: result.verifyToken ? formatSerial(result.verifyToken, 'SOM') : '—',
     programme: result.programme.toUpperCase(),
     examLabel: overrides.examLabel?.trim() || examLabel(result.semester, result.examSession),
-    candidateName: (result.student?.fullName ?? result.studentName).toUpperCase(),
-    fatherName: (result.student?.fatherName ?? '').toUpperCase(),
-    motherName: (result.student?.motherName ?? '').toUpperCase(),
+    candidateName: (student?.fullName ?? result.studentName).toUpperCase(),
+    fatherName: (student?.fatherName ?? '').toUpperCase(),
+    motherName: (student?.motherName ?? '').toUpperCase(),
     rollNo: result.rollNo,
-    enrollmentNo: result.student?.enrollmentNo ?? '—',
+    enrollmentNo: student?.enrollmentNo ?? '—',
     attempt: overrides.attempt?.trim() || String(result.attempt),
     theoryMax: result.theoryMax ?? widest(theoryPapers),
     theoryMin: result.theoryMin,
