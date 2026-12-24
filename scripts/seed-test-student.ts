@@ -38,6 +38,8 @@
 import 'dotenv/config'
 import { PrismaClient } from '@prisma/client'
 
+import { SERIAL_ALPHABET, SERIAL_LENGTH, parseSerial } from '../src/lib/marksheet'
+
 const db = new PrismaClient()
 
 const ROLL = 'TEST001'
@@ -164,12 +166,26 @@ function totals(subjects: Sub[]) {
   return { obtained, max, sgpa }
 }
 
-/** Random, not sequential — the same rule the real serials follow. */
+/**
+ * A verification token, drawn from the project's own alphabet.
+ *
+ * This used to use a hand-written alphabet that looked similar and was not:
+ * it included L, U and V and left out 0 and 1, where SERIAL_ALPHABET is
+ * Crockford base32 and excludes I, L, O and U precisely so a serial read
+ * off paper cannot be mistyped. Half the seeded tokens were therefore
+ * rejected by parseSerial() and their QR codes verified as "not found" --
+ * a fault in the test data that looked exactly like a fault in the site.
+ *
+ * Which is the point of importing it rather than retyping it. Test data
+ * that differs from real data hides the bugs real data would have found,
+ * and invents ones it does not have.
+ */
 function token(): string {
-  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let s = ''
-  for (let i = 0; i < 12; i++) s += A[Math.floor(Math.random() * A.length)]
-  return s
+  let out = ''
+  for (let i = 0; i < SERIAL_LENGTH; i++) {
+    out += SERIAL_ALPHABET[Math.floor(Math.random() * SERIAL_ALPHABET.length)]
+  }
+  return out
 }
 
 async function remove() {
@@ -243,6 +259,21 @@ async function seed() {
         studentId: student.id,
       },
     })
+  }
+
+  /*
+   * Clear any token an earlier run wrote with the wrong alphabet. Null is
+   * the self-healing state: ensureVerifyTokens() issues a fresh, valid one
+   * the next time the sheet is read.
+   */
+  for (const row of await db.result.findMany({
+    where: { rollNo: ROLL, verifyToken: { not: null } },
+    select: { id: true, verifyToken: true },
+  })) {
+    if (!parseSerial(row.verifyToken ?? '')) {
+      await db.result.update({ where: { id: row.id }, data: { verifyToken: null } })
+      console.log(`  cleared an invalid token on ${row.id} — it will be reissued on first read`)
+    }
   }
 
   const all = SEMESTERS.flatMap((s) => s.subjects)
