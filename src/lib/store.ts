@@ -771,6 +771,8 @@ export type VerifiedMarksheet = {
   marksMax: number
   status: ResultRecord['status']
   publishedAt: string | null
+  /** The date exactly as the printed sheet shows it, e.g. "21 DECEMBER 2026". */
+  issuedOn: string
 }
 
 export type MarksheetVerifyOutcome =

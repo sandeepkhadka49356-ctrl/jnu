@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 
 import { useSite } from '@/components/site/SiteProvider'
 import { formatNoticeDate } from '@/lib/content-types'
-import { divisionFor, dottedDate, percentageOf } from '@/lib/marksheet'
+import { divisionFor, percentageOf } from '@/lib/marksheet'
 import { verifyMarksheet, type MarksheetVerifyOutcome } from '@/lib/store'
 
 type State =
@@ -207,7 +207,8 @@ function Outcome({ outcome }: { outcome: MarksheetVerifyOutcome }) {
           <Row label="Percentage" value={`${pct.toFixed(2)}%`} mono />
           <Row label="Result" value={s.status} bold />
           <Row label="Grade" value={divisionFor(s.status, pct)} />
-          <Row label="Dated" value={s.publishedAt ? dottedDate(s.publishedAt) : '—'} mono />
+          {/* The sheet's own wording, so the two can be compared without translating. */}
+          <Row label="Issued on" value={s.issuedOn} mono />
         </dl>
 
         <div className="overflow-x-auto">

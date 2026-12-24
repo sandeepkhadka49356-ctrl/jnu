@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { ok, fail, handleError } from '@/lib/api'
 import { formatSerial, isShortSerial, parseYmd, parseSerial } from '@/lib/marksheet'
+import { issuedOnLabel } from '@/lib/documents/format'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -80,6 +81,7 @@ export async function GET(req: Request) {
       where,
       select: {
         serialNo: true,
+        updatedAt: true,
         rollNo: true,
         studentName: true,
         programme: true,
@@ -149,6 +151,19 @@ export async function GET(req: Request) {
         marksMax: row.marksMax,
         status: row.status,
         publishedAt: row.publishedAt?.toISOString() ?? null,
+        /*
+         * The date as the SHEET prints it, not as this route would format
+         * it independently.
+         *
+         * Verification is a line-by-line comparison of the page against the
+         * paper, so a reader should not have to work out that 21.12.2026
+         * and "21 DECEMBER 2026" are the same day -- and should not be left
+         * wondering whether they are. Same expression as
+         * buildStatementOfMarks: issuedOnLabel(publishedAt ?? updatedAt),
+         * so the fallback agrees too, rather than this showing a dash where
+         * the paper shows a date.
+         */
+        issuedOn: issuedOnLabel(row.publishedAt ?? row.updatedAt),
       },
     })
   } catch (e) {
