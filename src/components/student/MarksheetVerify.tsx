@@ -68,8 +68,15 @@ export function MarksheetVerify() {
       >
         <h2 className="panel-head m-0">Verify a Statement of Marks</h2>
         <div className="panel-body">
+          {/*
+            Both numbers go in this one box, so the label has to name both.
+            It used to read "S.No. (printed on the statement)", and a reader
+            arriving from the QR code found it filled with JNU-SOM-XXXX-…
+            while the sheet in their hand read S.NO. 219035 — one label, two
+            unrelated numbers, and no way to tell that both were right.
+          */}
           <label htmlFor="ms-sn" className="mb-1.5 block text-[13px] font-semibold text-jnu-800">
-            S.No. (printed on the statement)
+            S.No., or the verification code from the QR
           </label>
           <div className="flex flex-wrap gap-2">
             <input
@@ -122,7 +129,7 @@ export function MarksheetVerify() {
           <p className="m-0 mt-2 text-xs text-muted">
             {needsIdentity
               ? 'The six-digit number identifies the sheet but does not prove anything on its own, so the roll number and date of birth are checked with it.'
-              : 'Scanning the QR code on the statement fills this in automatically.'}
+              : 'Scanning the QR code fills this in with the statement’s verification code. That code is longer than the six-digit S.No. printed at the top of the sheet, and the two are not the same number — either one can be used here.'}
           </p>
         </div>
       </form>
@@ -188,7 +195,10 @@ function Outcome({ outcome }: { outcome: MarksheetVerifyOutcome }) {
         </p>
 
         <dl className="m-0 mb-4 grid gap-x-6 gap-y-2 text-[13.5px] sm:grid-cols-2">
-          <Row label="Sr. No." value={s.serial} mono bold />
+          {/* The sheet's own wording, as with "Issued on" below: it prints
+              `S.NO. 219035`, so calling it "Sr. No." here gave the reader a
+              third name for a number they are being asked to compare. */}
+          <Row label="S.No." value={s.serial} mono bold />
           <Row label="Roll Number" value={s.rollNo} mono bold />
           <Row label="Enrollment No." value={s.enrollmentNo ?? '—'} mono />
           <Row label="Candidate Name" value={s.studentName} bold />

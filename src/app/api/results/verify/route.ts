@@ -1,6 +1,7 @@
 import { db } from '@/lib/db'
 import { ok, fail, handleError } from '@/lib/api'
-import { formatSerial, isShortSerial, parseYmd, parseSerial } from '@/lib/marksheet'
+import { isShortSerial, parseYmd, parseSerial } from '@/lib/marksheet'
+import { ensureShortSerials } from '@/lib/marksheet-token'
 import { issuedOnLabel } from '@/lib/documents/format'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
 
@@ -80,6 +81,7 @@ export async function GET(req: Request) {
     const row = await db.result.findFirst({
       where,
       select: {
+        id: true,
         serialNo: true,
         issuedOn: true,
         updatedAt: true,
@@ -134,10 +136,26 @@ export async function GET(req: Request) {
       if (!rollMatches || !dobMatches) return ok({ marksheet: null })
     }
 
+    // After the identity check, never before: issuing a serial for a row the
+    // caller has not proved they may see would be a write on a failed guess.
+    const shortSerial =
+      (await ensureShortSerials([{ id: row.id, serialNo: row.serialNo }])).get(row.id) ?? null
+
     return ok({
       marksheet: {
-        /* What the sheet prints, so the reader can compare it to the paper. */
-        serial: row.serialNo ?? formatSerial(parseSerial(raw) ?? ''),
+        /*
+         * What the sheet prints, so the reader can compare it to the paper.
+         *
+         * Always the six-digit S.NO., never the QR's token. This used to
+         * fall back to the formatted token when the row had no short serial
+         * yet, which put a `JNU-SOM-…` code on screen beside a sheet reading
+         * `S.NO. 219035` — two different numbers under one name, and the
+         * reader has no way to tell that both are right. A row reaches this
+         * point already found, so issuing its serial here costs one write
+         * and makes the number match whatever the sheet prints, now or on a
+         * later reprint. Twelve of the register's rows had none.
+         */
+        serial: shortSerial ?? '—',
         rollNo: row.rollNo,
         enrollmentNo: identity?.enrollmentNo ?? null,
         studentName: row.studentName,
