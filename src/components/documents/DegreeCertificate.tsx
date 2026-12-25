@@ -1,5 +1,7 @@
 'use client'
 
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+
 import type { DegreeDoc } from '@/lib/documents/types'
 import { At, DevanagariMasthead, DocumentSheet, mm } from './sheet'
 
@@ -194,6 +196,104 @@ function Ruled({
 const fit = (text: string, full: number, maxChars: number) =>
   text.length > maxChars ? Math.max(full * (maxChars / text.length), full * 0.55) : full
 
+/** Below this the award would be smaller than the body of the certificate. */
+const MIN_AWARD_FIT = 0.6
+
+const useFitEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
+
+/**
+ * A display line that shrinks to its box rather than running off the sheet.
+ *
+ * The specimen's award is "BACHELOR OF COMPUTER APPLICATIONS" and 24pt was
+ * measured against it. "BACHELOR OF MEDICAL LABORATORY TECHNOLOGY" is a
+ * quarter longer and, with `whiteSpace: 'pre'` and a 20% horizontal stretch
+ * on top, ran off both edges of the page — the leading B and the closing
+ * OGY were simply not on the paper.
+ *
+ * Measured in the browser rather than estimated from the character count,
+ * as `fit` above does, because the width genuinely cannot be computed here.
+ * DocCapsPick is `local('Monotype Corsiva')` and falls back to Z003, so the
+ * same string is a different width on the registrar's Windows machine than
+ * on the Linux box, and a table of glyph widths baked in at build time
+ * would be wrong on one of them. Every one of these documents reaches paper
+ * through `window.print()` from the admin screen, so there is always a real
+ * browser with the real font to ask.
+ *
+ * Server-side `k` is 1, which is the specimen's own size: a name that fits
+ * renders identically with no second pass, and one that does not is
+ * corrected before the first paint in the browser.
+ */
+function FitLine({
+  x, y, w, size, stretch, children,
+}: {
+  x: number
+  y: number
+  w: number
+  size: number
+  /** The horizontal stretch a word processor applied to the specimen. */
+  stretch: number
+  children: string
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const text = useRef<HTMLSpanElement>(null)
+  const [k, setK] = useState(1)
+
+  useFitEffect(() => {
+    let live = true
+    const measure = () => {
+      if (!live || !box.current || !text.current) return
+      const available = box.current.getBoundingClientRect().width
+      // getBoundingClientRect is fractional and already includes the span's
+      // own scaleX, so this is the real inked width; dividing by k gives
+      // what it would be at the specimen's size. offsetWidth would round to
+      // whole pixels, and the specimen's own award line is 183.7mm in a
+      // 184mm box — close enough that a pixel of rounding decides it.
+      const natural = text.current.getBoundingClientRect().width / k
+      if (!available || !natural) return
+      const want = natural > available ? Math.max(available / natural, MIN_AWARD_FIT) : 1
+      if (Math.abs(want - k) > 0.002) setK(want)
+    }
+    measure()
+    // The caps face is font-display: block, so the first layout can happen
+    // against fallback metrics; re-measure once the real one has loaded.
+    void document.fonts?.ready.then(measure)
+    return () => {
+      live = false
+    }
+  }, [children, k, stretch])
+
+  return (
+    <div
+      ref={box}
+      style={{
+        position: 'absolute',
+        left: mm(x),
+        top: mm(y),
+        width: mm(w),
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+      }}
+    >
+      <span
+        ref={text}
+        style={{
+          whiteSpace: 'pre',
+          fontFamily: CAPS_FONT,
+          fontStyle: 'italic',
+          fontSize: `${size * k}pt`,
+          lineHeight: 1.15,
+          color: INK,
+          transform: `scaleX(${stretch})`,
+          transformOrigin: '50% 0',
+        }}
+      >
+        {children}
+      </span>
+    </div>
+  )
+}
+
 export function DegreeCertificate({
   doc,
   className,
@@ -354,21 +454,19 @@ export function DegreeCertificate({
 
       {/* The three display lines are all at one size — the specimen does not
           set the date smaller, as this used to — and all stretched to 120%. */}
-      <At
+      <FitLine
         x={12.34}
         y={doc.awardAbbr ? AWARD.nameY : soloAwardY}
-        w={184} align="center" size={24} font="script" color={INK}
-        style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.204)', transformOrigin: '50% 0' }}
+        w={184}
+        size={24}
+        stretch={1.204}
       >
         {doc.awardName}
-      </At>
+      </FitLine>
       {doc.awardAbbr ? (
-        <At
-          x={8.85} y={AWARD.abbrY} w={184} align="center" size={24} font="script" color={INK}
-          style={{ fontFamily: CAPS_FONT, transform: 'scaleX(1.244)', transformOrigin: '50% 0' }}
-        >
+        <FitLine x={8.85} y={AWARD.abbrY} w={184} size={24} stretch={1.244}>
           {doc.awardAbbr}
-        </At>
+        </FitLine>
       ) : null}
 
       <At

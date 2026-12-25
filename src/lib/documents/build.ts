@@ -17,6 +17,7 @@ import {
   semesterLabel,
   sessionLabel,
   slashDate,
+  splitAward,
   dashedDate,
 } from './format'
 import type {
@@ -352,14 +353,21 @@ export async function buildDegree(
     exams.viceChancellorSignatureId,
     FACSIMILE.viceChancellor,
   )
+  const award = splitAward(cert.programme)
 
   return {
     rollAndYear: `${cert.rollNo ?? cert.student?.rollNo ?? '—'}/${cert.awardYear}`,
     enrollmentNo: cert.enrollmentNo,
     candidateName: cert.studentName,
     division: divisionWord(cert.division),
-    awardName: (overrides.awardName?.trim() || cert.programme).toUpperCase(),
-    awardAbbr: overrides.awardAbbr?.trim() || null,
+    /*
+     * The register writes the abbreviation into the programme name —
+     * "BACHELOR OF MEDICAL LABORATORY TECHNOLOGY (BMLT)" — and the degree
+     * has a line of its own for it, as the specimen does. Split them, and
+     * let either override win over what the split produced.
+     */
+    awardName: (overrides.awardName?.trim() || award.name).toUpperCase(),
+    awardAbbr: overrides.awardAbbr?.trim() || award.abbr,
     examHeldOn: overrides.examHeldOn?.trim() || monthYear(cert.issuedOn),
     dateOfIssue: overrides.dateOfIssue?.trim() || slashDate(cert.issuedOn),
     // Printed from a constant in the template, at the client's instruction —

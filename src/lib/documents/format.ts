@@ -53,6 +53,30 @@ export function semesterLabel(semester: string): string {
 }
 
 /**
+ * Splits a programme into the two display lines the degree is designed for.
+ *
+ *   "BACHELOR OF MEDICAL LABORATORY TECHNOLOGY (BMLT)"
+ *     -> name "BACHELOR OF MEDICAL LABORATORY TECHNOLOGY", abbr "(BMLT)"
+ *
+ * The specimen sets the award over its abbreviation on a line of its own —
+ * "BACHELOR OF COMPUTER APPLICATIONS" above "(BCA)" — and DegreeCertificate
+ * has carried both lines since it was written. The register, though, keeps
+ * the abbreviation inside the programme name, because that is how the
+ * prospectus writes it. Printed as one line that is 48 characters where the
+ * specimen's is 33, and it ran off both edges of the sheet.
+ *
+ * Only a parenthesis that closes the string is taken, so "DIPLOMA IN
+ * MECHANICAL ENGINEERING (EL)" splits but a name with a parenthetical in
+ * the middle of it is left alone. Inner spacing is normalised: the register
+ * holds "( BNYS )" for one programme and "(BMLT)" for another.
+ */
+export function splitAward(programme: string): { name: string; abbr: string | null } {
+  const trimmed = programme.trim()
+  const m = trimmed.match(/^(.*\S)\s*\(\s*([^()]+?)\s*\)$/)
+  return m ? { name: m[1], abbr: `(${m[2]})` } : { name: trimmed, abbr: null }
+}
+
+/**
  * The exam line: `IV Sem Examination (EVEN 2025-26)`.
  *
  * A DEFAULT, not a rule. The examination sessions in the register
