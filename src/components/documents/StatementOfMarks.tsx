@@ -75,6 +75,15 @@ const ROW = {
  * The 103.4mm Max/Min divider only exists between headA and headC, so below
  * the header a name's cell runs the full width from the code column to the
  * THEORY rule. `gutter` keeps the wrap clear of that rule.
+ *
+ * The code is not a fixed-width field either. `nameX` is where the specimen
+ * starts the name, and 12.95mm of code column is enough for "BCA-101" but
+ * not for "BMLT-101", which printed as "BMLT-101HUMAN ANATOMY - I" with the
+ * two running together. So the code and the name are a flex pair: the code
+ * box is `nameX - codeX` wide at minimum, which puts a short code's name at
+ * exactly the specimen's 27.05mm, and a code too wide for it pushes the
+ * name right rather than printing underneath it. `codeGap` is the least
+ * space that may ever separate the two.
  */
 const PAPER = {
   codeX: 14.1,
@@ -83,10 +92,12 @@ const PAPER = {
   /** Matches `At`'s default, so a name shares its code's first baseline. */
   lineHeight: 1.15,
   gutter: 1.8,
+  codeGap: 1.0,
 } as const
 
 const PT = 0.3527777778
-const PAPER_NAME_WIDTH = COL.theory - PAPER.nameX - PAPER.gutter
+/** Code and name together: the whole cell, from the code to the THEORY rule. */
+const PAPER_CELL_WIDTH = COL.theory - PAPER.codeX - PAPER.gutter
 /** One line box of paper-name type, in millimetres: 3.286. */
 const PAPER_LINE = PAPER.size * PAPER.lineHeight * PT
 /**
@@ -102,9 +113,22 @@ const PAPER_GAP = ROW.dataHeight - PAPER_LINE
  *
  * With the usual six single-line papers the natural height is 33.8mm, well
  * under the box, so the gaps stay at their full 2.81mm and the table is
- * pixel-identical to the fixed-pitch version. Wrapping only starts to cost
- * anything past eight lines; beyond that the gaps tighten instead of the
- * last row crossing the Total rule. Nothing is ever clipped.
+ * pixel-identical to the fixed-pitch version. Past that the gaps tighten —
+ * eight papers, which is the most the register holds, close to a 5.4mm
+ * pitch — rather than the last row crossing the Total rule.
+ *
+ * Capacity is 12 lines of paper name: 41.4mm of box over a 3.286mm line.
+ * Beyond that the gaps are already at zero and the rows do overflow the
+ * Total rule. Nothing below moves when they do — the rules, the strip and
+ * the footnotes are all absolute — and nothing is clipped, so an overflow
+ * is visible on the sheet rather than silently losing a paper.
+ *
+ * Measured against the register rather than guessed: the most papers on
+ * any result is 8, the longest name is 105 characters, and the worst real
+ * sheet (six papers, two of them chemistry titles that wrap to two and
+ * three lines) comes to 9 lines. Programmes that outgrow 12 need either a
+ * smaller type size for the whole table or a continuation sheet, and that
+ * is the university's decision, not a default to pick here.
  */
 const PAPER_BOX_HEIGHT = ROW.totalTop - (ROW.dataTop + 1.4) - 0.6
 
@@ -479,17 +503,30 @@ export function StatementOfMarks({
             <div style={{ position: 'relative', flex: '0 0 auto' }}>
               <div
                 style={{
-                  marginLeft: mm(PAPER.nameX),
-                  width: mm(PAPER_NAME_WIDTH),
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  marginLeft: mm(PAPER.codeX),
+                  width: mm(PAPER_CELL_WIDTH),
                   fontFamily: 'var(--doc-sans)',
                   fontSize: `${PAPER.size}pt`,
                   lineHeight: PAPER.lineHeight,
-                  overflowWrap: 'break-word',
                 }}
               >
-                {paper.name}
+                <div
+                  style={{
+                    flex: '0 0 auto',
+                    boxSizing: 'border-box',
+                    minWidth: mm(PAPER.nameX - PAPER.codeX),
+                    paddingRight: mm(PAPER.codeGap),
+                    whiteSpace: 'pre',
+                  }}
+                >
+                  {paper.code}
+                </div>
+                <div style={{ flex: '1 1 auto', minWidth: 0, overflowWrap: 'break-word' }}>
+                  {paper.name}
+                </div>
               </div>
-              <At x={PAPER.codeX} y={0} size={PAPER.size}>{paper.code}</At>
               {/* The numerics are smaller than the names, so they sit 0.17mm lower
                   to share a baseline with them. */}
               <Cell from={COL.theory} to={COL.practical} y={0.17}>
