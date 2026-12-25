@@ -21,7 +21,14 @@ export async function Header() {
 
   const utility = (
     <>
-      <p className="m-0 min-w-0 truncate">
+      {/*
+        The address is the one thing in this bar a visitor comes looking for,
+        so on the desktop bar it is set well above the links beside it. The
+        increase is scoped to xl, where this markup renders as the utility
+        bar; below that the same JSX is MobileBar's strip, which shares its
+        line with the menu button and has no room to spare.
+      */}
+      <p className="m-0 min-w-0 truncate xl:text-base xl:font-semibold">
         <a href={`mailto:${site.email}`} className="text-white hover:text-jnu-100">
           {site.email}
         </a>
@@ -59,7 +66,7 @@ export async function Header() {
 
       {/* ---- utility bar: desktop only. The phone gets MobileBar's strip. ---- */}
       <div className="chrome-topbar hidden text-white xl:block">
-        <div className="boxed flex flex-wrap items-center justify-between gap-2 py-1.5 text-xs">
+        <div className="boxed flex flex-wrap items-center justify-between gap-2 py-2 text-xs">
           {utility}
         </div>
       </div>

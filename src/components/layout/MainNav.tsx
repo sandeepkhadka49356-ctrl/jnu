@@ -74,14 +74,22 @@ export function MainNav({ items }: { items: MenuItem[] }) {
                 ) : null}
               </Link>
 
+              {/*
+                The panel is set larger than the bar above it, and can be:
+                it opens over the page instead of competing for the row, so
+                the width constraint that keeps `itemLink` tight does not
+                apply here. 15px over 12px, with the row padding raised to
+                match, which also gives each entry a comfortable touch and
+                pointer target.
+              */}
               {item.children ? (
-                <div className="nav-panel lg:absolute lg:left-0 lg:top-full lg:z-40 lg:w-64">
+                <div className="nav-panel lg:absolute lg:left-0 lg:top-full lg:z-40 lg:w-80">
                   <ul className="border-hair bg-white lg:border lg:shadow-chrome">
                     {item.children.map((child) => (
                       <li key={child.href} className="border-b border-hair last:border-b-0">
                         <Link
                           href={child.href}
-                          className="block bg-white px-4 py-2 text-[12px] text-jnu-700 no-underline hover:bg-shell hover:text-jnu-800"
+                          className="block bg-white px-4 py-2.5 text-[15px] leading-snug text-jnu-700 no-underline hover:bg-shell hover:text-jnu-800"
                         >
                           {child.label}
                         </Link>
