@@ -10,7 +10,6 @@ import {
   percentageOf,
   sheetDate,
 } from '@/lib/marksheet'
-import { issuedOnLabel } from '@/lib/documents/format'
 import { FACSIMILE } from '@/lib/documents/facsimile'
 import type { ResultRecord, StudentProfile } from '@/lib/store'
 import { bandFor, cumulative } from '@/lib/grading'
@@ -68,8 +67,6 @@ export function MarksheetDocument({
   signatureUrl?: string | null
 }) {
   const { site, examinations, recognition, branding } = useSite()
-  // The office's issue date where it set one, else the day it was published.
-  const issuedOn = row.issued_on ?? row.published_at ?? null
   const verifyUrl = row.serial
     ? `${SITE_URL}/verify/marksheet/?sn=${encodeURIComponent(row.serial)}`
     : null
@@ -290,26 +287,31 @@ export function MarksheetDocument({
             </span>
           </p>
 
-          {/* ---- footer ---- */}
-          <footer className="ms-foot">
-            <div className="ms-place-date">
-              <p>{examinations.place}</p>
-              {/*
-                The office's issue date, and spelled as the printed sheet
-                spells it.
+          {/*
+            ---- footer ----
 
-                This read `published_at` in a dotted form, so a candidate
-                comparing their download against the official statement saw
-                a different date in a different style — and once the office
-                could set Result.issuedOn, a different date outright, since
-                publishing and issuing are not the same act. All three
-                surfaces now read the one field and say it the one way:
-                here, the printed statement, and /verify/marksheet.
-              */}
-              <p>
-                Dated: <b>{issuedOn ? issuedOnLabel(new Date(issuedOn)) : '—'}</b>
-              </p>
-            </div>
+            No place-and-date block: the client asked for the signature
+            alone here. It is the one thing on this sheet the official
+            statement does not also carry, and the statement is where a
+            date belongs — this is a convenience copy, as the fine print at
+            the foot says. The date is still on the record and still shown
+            at /verify/marksheet, so nothing is lost by leaving it off a
+            document that is not the one being verified.
+
+            Result.issuedOn is still carried through ResultRecord and both
+            result endpoints. It is one line to print again if the client
+            changes their mind, and it is what any future caller should
+            read — never published_at, which is the day the row was entered
+            and was five years out on the oldest sheets.
+          */}
+          <footer className="ms-foot">
+            {/*
+              The grid is `1fr auto 1fr`, so the seal is only centred and the
+              signature only right-aligned while something occupies the first
+              column. Removing the block outright slid both leftwards; this
+              empty cell holds the two where they already were.
+            */}
+            <div />
 
             <Seal />
 
@@ -723,20 +725,6 @@ export function MarksheetDocument({
           grid-template-columns: 1fr auto 1fr;
           align-items: end;
           gap: 4mm;
-        }
-        .ms-place-date {
-          justify-self: start;
-          padding: 1.6mm 3mm;
-          border: 0.4mm solid #7a1f2b;
-          background: rgba(255, 255, 255, 0.9);
-          font-size: 9.5pt;
-          color: #7a1f2b;
-        }
-        .ms-place-date p {
-          margin: 0;
-        }
-        .ms-place-date b {
-          color: #1f1f2e;
         }
         .ms-sign {
           justify-self: end;
