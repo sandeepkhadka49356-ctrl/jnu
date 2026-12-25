@@ -14,7 +14,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/admin/', '/results/', '/student/'],
+        disallow: ['/admin/', '/results/', '/student/', '/acc/'],
       },
     ],
     sitemap: absoluteUrl('/sitemap.xml'),

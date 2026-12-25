@@ -363,6 +363,30 @@ model Application {
   /// document they uploaded, which is the only thing it is needed for.
   aadhaarLast4 String?
 
+  /// The fee quoted to the candidate, in whole rupees.
+  ///
+  /// Typed on the form rather than read from the programme: the office
+  /// records what the candidate was actually quoted, which a concession or
+  /// a mid-year revision can make differ from the published figure.
+  courseFee Int?
+
+  /// Which form this arrived on: DIRECT | ACC.
+  ///
+  /// Written once, at insert, and never updated. It is a separate column
+  /// rather than "did they give a consultancy name", because that name is
+  /// optional — a consultancy that leaves it blank would otherwise be filed
+  /// as a candidate who walked in off the street.
+  source String @default("DIRECT")
+
+  /// The consultancy that submitted this, where one named itself.
+  ///
+  /// Typed on each submission because the form is open: nothing here is
+  /// evidence that the named consultancy sent it.
+  consultancyName     String?
+  consultancyAddress  String?
+  consultancyLocation String?
+  consultancyContact  String?
+
   /// SUBMITTED | UNDER_REVIEW | ACCEPTED | REJECTED
   status  String  @default("SUBMITTED")
   remarks String?
@@ -372,6 +396,7 @@ model Application {
 
   @@index([createdAt])
   @@index([status])
+  @@index([source])
 }
 
 /// A file someone uploaded.

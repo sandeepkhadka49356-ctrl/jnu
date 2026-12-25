@@ -20,10 +20,17 @@ export async function GET(req: Request) {
     const url = new URL(req.url)
     const q = (url.searchParams.get('q') ?? '').trim()
     const status = url.searchParams.get('status') ?? ''
+    // acc = the consultancy form, direct = the candidate's own.
+    const source = url.searchParams.get('source') ?? ''
     const page = Math.max(1, Number.parseInt(url.searchParams.get('page') ?? '1', 10) || 1)
 
     const where = {
       ...(status ? { status } : {}),
+      ...(source === 'acc'
+        ? { source: 'ACC' }
+        : source === 'direct'
+          ? { source: 'DIRECT' }
+          : {}),
       ...(q
         ? {
             OR: [
@@ -31,6 +38,7 @@ export async function GET(req: Request) {
               { fullName: { contains: q } },
               { mobile: { contains: q } },
               { email: { contains: q } },
+              { consultancyName: { contains: q } },
             ],
           }
         : {}),
@@ -61,6 +69,12 @@ export async function GET(req: Request) {
         qualificationYear: true,
         qualificationPct: true,
         aadhaarLast4: true,
+        source: true,
+        courseFee: true,
+        consultancyName: true,
+        consultancyAddress: true,
+        consultancyLocation: true,
+        consultancyContact: true,
         photoId: true,
         aadhaarId: true,
         qualificationDocId: true,
@@ -91,7 +105,21 @@ function reject(message: string): never {
   throw new ValidationError(message)
 }
 
-const REQUIRED_TEXT = [
+/**
+ * What each form must carry.
+ *
+ * Two forms write to this one table. The candidate's own form at
+ * /admission/process/ asks for everything, because the candidate is sitting
+ * there and can answer. The consultancy form at /acc/ is filled in by a
+ * third party working from whatever documents the candidate handed over, so
+ * it insists only on what identifies a person and lets the rest follow — an
+ * office would rather have the application with gaps than not have it.
+ *
+ * Anything omitted is stored as an empty string, not a null: these columns
+ * were `String` before the consultancy form existed and widening them would
+ * touch every reader for no gain. The admin screen prints an em dash.
+ */
+const REQUIRED_DIRECT = [
   'fullName',
   'fatherName',
   'motherName',
@@ -104,6 +132,8 @@ const REQUIRED_TEXT = [
   'programme',
   'qualification',
 ] as const
+
+const REQUIRED_ACC = ['fullName', 'fatherName', 'motherName', 'mobile', 'programme'] as const
 
 /**
  * POST /api/applications — the public admission form.
@@ -139,22 +169,44 @@ export async function POST(req: Request) {
     // telling a bot it was spotted only helps whoever wrote it adapt.
     if (text('company')) return ok({ ok: true, applicationNo: null }, 201)
 
-    for (const field of REQUIRED_TEXT) {
+    // Which form this is. Anything but the consultancy marker is the
+    // candidate's own form, so a missing or tampered value is the stricter
+    // path, never the looser one.
+    const viaConsultancy = text('source') === 'acc'
+
+    for (const field of viaConsultancy ? REQUIRED_ACC : REQUIRED_DIRECT) {
       if (!text(field)) reject('Please complete every required field.')
     }
 
     const dob = normaliseDob(text('dob'))
     if (!dob) reject('Enter a valid date of birth.')
 
+    // Optional on the consultancy form — but a value that IS given still has
+    // to be a real one. A blank is a gap the office can chase; a malformed
+    // address or PIN code is a record that looks complete and is not.
     const email = text('email')
-    if (!isEmail(email)) reject('Enter a valid email address.')
+    if (email ? !isEmail(email) : !viaConsultancy) reject('Enter a valid email address.')
 
     const mobile = normaliseMobile(text('mobile')) ?? reject('Enter a valid 10-digit mobile number.')
 
     const pincode = text('pincode')
-    if (!isPincode(pincode)) reject('Enter a valid 6-digit PIN code.')
+    if (pincode ? !isPincode(pincode) : !viaConsultancy) reject('Enter a valid 6-digit PIN code.')
 
-    if (!isIndianState(text('state'))) reject('Select a state or union territory.')
+    const state = text('state')
+    if (state ? !isIndianState(state) : !viaConsultancy) {
+      reject('Select a state or union territory.')
+    }
+
+    /*
+     * The fee quoted to the candidate. Digits only, after stripping the
+     * rupee sign, commas and a trailing /- that people type without
+     * thinking — rejecting "45,000" would be pedantry, not validation.
+     */
+    const feeRaw = text('courseFee').replace(/[₹,\s]|\/-$/g, '')
+    const courseFee = feeRaw ? Number.parseInt(feeRaw, 10) : null
+    if (feeRaw && (!Number.isFinite(courseFee) || courseFee! < 0 || courseFee! > 10_000_000)) {
+      reject('Enter the course fee as a number of rupees.')
+    }
 
     const programme = text('programme')
     if (!(await getAllProgrammeNames()).includes(programme)) {
@@ -200,12 +252,15 @@ export async function POST(req: Request) {
       return res.id
     }
 
-    const photoId = await attach('photo', 'PHOTO', 'passport photograph', true)
+    // The consultancy form asks for no photograph — a consultancy submitting
+    // on a candidate's behalf rarely has one to hand, and the office takes
+    // it at admission. The Aadhaar scan is required on both.
+    const photoId = await attach('photo', 'PHOTO', 'passport photograph', !viaConsultancy)
     const aadhaarId = await attach('aadhaar', 'AADHAAR', 'Aadhaar card', true)
     const qualificationDocId = await attach(
       'qualificationDoc',
       'QUALIFICATION',
-      'qualification certificate',
+      viaConsultancy ? 'college certificate' : 'qualification certificate',
       false
     )
 
@@ -229,11 +284,17 @@ export async function POST(req: Request) {
         dob,
         mobile,
         email,
-        state: text('state'),
+        state,
         district: text('district').slice(0, 80),
         address: text('address').slice(0, 500),
         pincode,
         programme,
+        courseFee,
+        source: viaConsultancy ? 'ACC' : 'DIRECT',
+        consultancyName: text('consultancyName').slice(0, 160) || null,
+        consultancyAddress: text('consultancyAddress').slice(0, 300) || null,
+        consultancyLocation: text('consultancyLocation').slice(0, 120) || null,
+        consultancyContact: text('consultancyContact').slice(0, 40) || null,
         qualification: text('qualification').slice(0, 120),
         qualificationBoard: text('qualificationBoard').slice(0, 120) || null,
         qualificationYear: Number.isFinite(year) ? year : null,

@@ -13,7 +13,7 @@ import {
 /**
  * The masthead account menu.
  *
- * Signed out: "Login ▾" → Student Login / JNU Login (staff).
+ * Signed out: "Login ▾" → Student Login / JNU Login (staff) / ACC Login.
  * Signed in as a student: "<Name> ▾" → My Profile / My Results / Sign out.
  *
  * It starts in the signed-out state and switches once the session check
@@ -35,6 +35,9 @@ type Student = { rollNo: string; fullName: string }
 const signedOutItems = [
   { href: '/student/login/', label: 'Student Login', hint: 'Results and candidate details' },
   { href: '/admin/login/', label: 'JNU Login', hint: 'Staff and administration' },
+  // Not a sign-in, despite the name: the page behind it is an open form, as
+  // the university asked for. See src/app/(site)/acc/page.tsx.
+  { href: '/acc/', label: 'ACC Login', hint: 'Consultancy candidate submission' },
 ]
 
 const signedInItems = [

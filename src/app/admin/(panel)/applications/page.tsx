@@ -32,6 +32,10 @@ type AppRow = {
   email: string
   status: string
   createdAt: string
+  /// DIRECT | ACC — which form it arrived on.
+  source: string
+  consultancyName: string | null
+  courseFee: number | null
 }
 
 type AppDetail = AppRow & {
@@ -47,6 +51,9 @@ type AppDetail = AppRow & {
   qualificationYear: number | null
   qualificationPct: number | null
   aadhaarLast4: string | null
+  consultancyAddress: string | null
+  consultancyLocation: string | null
+  consultancyContact: string | null
   remarks: string | null
   photoUrl: string | null
   aadhaarUrl: string | null
@@ -64,12 +71,13 @@ export default function ApplicationsPage() {
   const [page, setPage] = useState(1)
   const [q, setQ] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
+  const [sourceFilter, setSourceFilter] = useState('')
   const [openId, setOpenId] = useState<string | null>(null)
   const { status, show } = useStatus()
 
   const load = useCallback(async () => {
     const res = await getJson<{ applications: AppRow[]; total: number; pageSize: number }>(
-      `/api/applications?q=${encodeURIComponent(q)}&status=${statusFilter}&page=${page}`
+      `/api/applications?q=${encodeURIComponent(q)}&status=${statusFilter}&source=${sourceFilter}&page=${page}`
     )
     if (res.ok) {
       setRows(res.data.applications)
@@ -77,7 +85,7 @@ export default function ApplicationsPage() {
       setPageSize(res.data.pageSize)
     } else show({ tone: 'error', text: res.error })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, statusFilter, page])
+  }, [q, statusFilter, sourceFilter, page])
 
   useEffect(() => {
     void load()
@@ -114,21 +122,54 @@ export default function ApplicationsPage() {
               }}
             />
           </Field>
+          {/* Derived from whether a consultancy name is on the row, not from
+              a stored flag — see the source filter in api/applications. */}
+          <Field label="Source">
+            <Select
+              value={sourceFilter}
+              options={[
+                { value: '', label: 'All' },
+                { value: 'direct', label: 'Applied directly' },
+                { value: 'acc', label: 'Via consultancy' },
+              ]}
+              onChange={(e) => {
+                setPage(1)
+                setSourceFilter(e.target.value)
+              }}
+            />
+          </Field>
         </div>
 
         {rows === null ? (
           <Loading />
         ) : rows.length === 0 ? (
           <p className="m-0 text-[13px] text-muted">
-            {q || statusFilter ? 'No applications match.' : 'No applications yet.'}
+            {q || statusFilter || sourceFilter ? 'No applications match.' : 'No applications yet.'}
           </p>
         ) : (
           <Table head={['Application no.', 'Applicant', 'Programme', 'Contact', 'Received', 'Status', '']}>
             {rows.map((a) => (
               <tr key={a.id}>
                 <Td className="tnum whitespace-nowrap">{a.applicationNo}</Td>
-                <Td className="font-semibold">{a.fullName}</Td>
-                <Td className="text-[12px]">{a.programme}</Td>
+                <Td className="font-semibold">
+                  {a.fullName}
+                  {/* Who sent it. Worth a line on the row rather than only in
+                      the detail panel: it is the difference between ringing
+                      the candidate and ringing the agent who signed them up. */}
+                  {a.source === 'ACC' ? (
+                    <span className="block text-[11px] font-normal text-muted">
+                      via {a.consultancyName ?? 'a consultancy (unnamed)'}
+                    </span>
+                  ) : null}
+                </Td>
+                <Td className="text-[12px]">
+                  {a.programme}
+                  {a.courseFee !== null ? (
+                    <span className="tnum block text-muted">
+                      ₹{a.courseFee.toLocaleString('en-IN')} quoted
+                    </span>
+                  ) : null}
+                </Td>
                 <Td className="text-[12px]">
                   {a.mobile}
                   <span className="block text-muted">{a.email}</span>
@@ -226,6 +267,25 @@ function ApplicationModal({
               .join(' · ')}
           />
           <Detail label="Aadhaar (last 4)" value={a.aadhaarLast4 ?? '—'} />
+          <Detail
+            label="Course fee quoted"
+            value={a.courseFee !== null ? `₹${a.courseFee.toLocaleString('en-IN')}` : '—'}
+          />
+          {/*
+            The consultancy, where one submitted this.
+
+            Typed on an open form, so it is what the sender claimed and not
+            proof of who they were — hence the caption. Treat it as a lead to
+            follow up, not as an attribution to act on.
+          */}
+          {a.source === 'ACC' ? (
+            <>
+              <Detail label="Consultancy" value={a.consultancyName ?? '— (not named)'} />
+              <Detail label="Consultancy contact" value={a.consultancyContact ?? '—'} />
+              <Detail label="Consultancy location" value={a.consultancyLocation ?? '—'} />
+              <Detail label="Consultancy address" value={a.consultancyAddress ?? '—'} />
+            </>
+          ) : null}
         </Row>
 
         <div className="flex flex-wrap gap-3">
