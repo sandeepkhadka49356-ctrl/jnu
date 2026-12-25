@@ -149,6 +149,39 @@ export function semesterIndex(semester: string): number {
   return SEMESTER_ORDER.indexOf((semester ?? '').trim())
 }
 
+/**
+ * A student's results in the order the university reads them: Semester I
+ * first, then II, and so on.
+ *
+ * Use this anywhere a student's results are listed. Prisma cannot order by
+ * this, because the register stores the semester as a label rather than a
+ * number, so it is a sort in memory — which costs nothing on the eight rows
+ * a candidate can have.
+ *
+ * NOT by `examSession`. Several screens did order by it, and it is free text
+ * — "JUNE 2021", "NOVEMBER 2023" — so sorting it is alphabetical and not
+ * chronological. One candidate's six semesters came back II, VI, V, III, I,
+ * IV, and the II was only first because the session had been typed
+ * "NOVEMVER" and V sorts after B. A real reading order cannot rest on the
+ * spelling of a month.
+ *
+ * Sessions still break ties, for a semester sat twice. A label outside the
+ * known eight sorts last rather than being dropped.
+ */
+export function bySemester<T extends { semester: string; examSession?: string }>(
+  rows: readonly T[]
+): T[] {
+  const rank = (s: string) => {
+    const i = semesterIndex(s)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  return [...rows].sort(
+    (a, b) =>
+      rank(a.semester) - rank(b.semester) ||
+      (a.examSession ?? '').localeCompare(b.examSession ?? '')
+  )
+}
+
 export type CountedResult = {
   semester: string
   marksObtained: number

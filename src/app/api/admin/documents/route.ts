@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { bySemester } from '@/lib/grading'
 import { ok, fail, handleError, readJson } from '@/lib/api'
 import { audit, requireAny, requirePermission } from '@/lib/admin-route'
 import { newSerialNo } from '@/lib/documents/format'
@@ -41,7 +42,6 @@ export async function GET(req: Request) {
         // office like a student with no results at all, and their statement
         // of marks could not be printed.
         where: { OR: [{ studentId: student.id }, { studentId: null, rollNo }] },
-        orderBy: [{ examSession: 'asc' }, { semester: 'asc' }],
       }),
       db.certificate.findMany({ where: { rollNo }, orderBy: { issuedOn: 'desc' } }),
       db.issuedDocument.findMany({ where: { rollNo }, orderBy: { issuedOn: 'desc' } }),
@@ -58,7 +58,8 @@ export async function GET(req: Request) {
         programme: student.programme,
         status: student.status,
       },
-      results: results.map((r) => ({
+      // Semester I first; see bySemester.
+      results: bySemester(results).map((r) => ({
         id: r.id,
         /*
          * The date the sheet will print, as YYYY-MM-DD for a date input.

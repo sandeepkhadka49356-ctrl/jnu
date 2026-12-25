@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { bySemester } from '@/lib/grading'
 import { ok, fail, handleError, readJson } from '@/lib/api'
 import { getStudentSession, requireStudent } from '@/lib/student-auth'
 import { ensureVerifyTokens } from '@/lib/marksheet-token'
@@ -56,7 +57,6 @@ export async function GET() {
           published: true,
           OR: [{ studentId: session.id }, { studentId: null, rollNo: student.rollNo }],
         },
-        orderBy: [{ examSession: 'desc' }, { semester: 'desc' }],
         select: {
           id: true,
           rollNo: true,
@@ -92,7 +92,10 @@ export async function GET() {
     const { photoId, pendingPhotoId, pendingPhotoAt, ...rest } = student
 
     // Every sheet the student can print must carry a serial that verifies.
-    const tokens = await ensureVerifyTokens(results)
+    // Semester I first; see bySemester. Ordered here rather than in the
+    // query because the register stores the semester as a label.
+    const ordered = bySemester(results)
+    const tokens = await ensureVerifyTokens(ordered)
 
     return ok({
       student: {
@@ -103,7 +106,7 @@ export async function GET() {
         pendingPhotoUrl: pendingPhotoId ? `/api/uploads/${pendingPhotoId}/` : null,
         pendingPhotoAt: pendingPhotoAt?.toISOString() ?? null,
       },
-      results: results.map(({ verifyToken: _t, publishedAt, ...r }) => {
+      results: ordered.map(({ verifyToken: _t, publishedAt, ...r }) => {
         const token = tokens.get(r.id)
         return {
           ...r,

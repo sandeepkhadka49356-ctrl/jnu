@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { bySemester } from '@/lib/grading'
 import { ok, fail, handleError } from '@/lib/api'
 import { audit, body, requirePermission } from '@/lib/admin-route'
 import { studentInput } from '@/lib/student-input'
@@ -13,7 +14,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     const row = await db.student.findUnique({
       where: { id },
       include: {
-        results: { orderBy: [{ examSession: 'desc' }, { semester: 'desc' }], select: { id: true, semester: true, examSession: true, status: true, published: true, marksObtained: true, marksMax: true } },
+        results: { select: { id: true, semester: true, examSession: true, status: true, published: true, marksObtained: true, marksMax: true } },
         certificates: { select: { id: true, certificateNo: true, status: true, awardYear: true, programme: true } },
         corrections: { where: { status: 'PENDING' }, select: { id: true, field: true } },
       },
@@ -24,6 +25,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return ok({
       student: {
         ...rest,
+        // Semester I first; see bySemester.
+        results: bySemester(row.results),
         lockedUntil: row.lockedUntil?.toISOString() ?? null,
         lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
         createdAt: row.createdAt.toISOString(),

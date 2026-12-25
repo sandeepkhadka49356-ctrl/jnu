@@ -1,4 +1,5 @@
 import { db } from '@/lib/db'
+import { bySemester } from '@/lib/grading'
 import { ok, fail, handleError, readJson } from '@/lib/api'
 import { clientIp, rateLimit } from '@/lib/ratelimit'
 import { ensureVerifyTokens } from '@/lib/marksheet-token'
@@ -79,11 +80,14 @@ export async function POST(req: Request) {
       },
     })
 
+    // Semester I first. See bySemester — this used to order by examSession,
+    // which is free text and sorts alphabetically rather than by date.
     const results = student
-      ? await db.result.findMany({
-          where: { rollNo, published: true },
-          orderBy: [{ examSession: 'desc' }, { semester: 'asc' }],
-        })
+      ? bySemester(
+          await db.result.findMany({
+            where: { rollNo, published: true },
+          })
+        )
       : []
 
     // One message covers "no such roll number" and "nothing published yet", so
