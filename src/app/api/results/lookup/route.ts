@@ -114,12 +114,15 @@ export async function POST(req: Request) {
         state: null,
         pincode: null,
       },
-      results: results.map(({ verifyToken: _t, publishedAt, ...r }) => {
+      results: results.map(({ verifyToken: _t, publishedAt, issuedOn, ...r }) => {
         const token = tokens.get(r.id)
         return {
           ...r,
           subjects: JSON.parse(r.subjects),
           publishedAt: publishedAt?.toISOString() ?? null,
+          // The office's own issue date, as the printed sheet and the
+          // verification page both read it.
+          issuedOn: issuedOn?.toISOString() ?? null,
           serial: token ? formatSerial(token) : null,
         }
       }),

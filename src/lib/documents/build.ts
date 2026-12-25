@@ -9,6 +9,7 @@ import { pickVariant, parseVariants } from '@/lib/media-shared'
 import { SITE_URL } from '@/lib/site-url'
 import type { Subject } from '@/lib/store'
 
+import { FACSIMILE } from './facsimile'
 import {
   divisionWord,
   examLabel,
@@ -66,13 +67,7 @@ async function mediaUrl(id: string | null, width: number): Promise<string | null
  * the facsimile for good. Clearing it returns to the facsimile rather than
  * to nothing.
  */
-const FACSIMILE = {
-  controller: '/images/university/signature-controller.png',
-  chancellor: '/images/university/signature-chancellor.png',
-  viceChancellor: '/images/university/signature-vice-chancellor.png',
-  registrar: '/images/university/signature-registrar.png',
-  asstRegistrar: '/images/university/signature-asst-registrar.png',
-} as const
+
 
 /** An uploaded signature if the office has set one, else the facsimile. */
 async function signatureUrl(

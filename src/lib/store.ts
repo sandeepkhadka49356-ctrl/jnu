@@ -53,8 +53,15 @@ export type ResultRecord = {
   sgpa: number
   status: 'PASS' | 'FAIL' | 'ATKT' | 'WITHHELD'
   published: boolean
-  /** ISO timestamp the exam cell published it — the "Dated" line. */
+  /** ISO timestamp the exam cell published it. */
   published_at?: string | null
+  /**
+   * The issue date the office set, when it has set one — the "Dated" line.
+   * Result.issuedOn, the same field the printed statement and the public
+   * verification page read, so the three cannot disagree. Null falls back
+   * to published_at, as they do.
+   */
+  issued_on?: string | null
   /** Printed serial, e.g. JNU-SOM-7K3M-Q9XA-2BCD. Encoded in the QR code. */
   serial?: string | null
   /** Attempt number, printed on the statement of marks. */
@@ -159,6 +166,7 @@ type ApiResult = {
   status: ResultRecord['status']
   published?: boolean
   publishedAt?: string | null
+  issuedOn?: string | null
   serial?: string | null
   attempt?: number
   theoryMax?: number | null
@@ -182,6 +190,7 @@ function toResult(r: ApiResult): ResultRecord {
     status: r.status,
     published: r.published ?? true,
     published_at: r.publishedAt ?? null,
+    issued_on: r.issuedOn ?? null,
     serial: r.serial ?? null,
     attempt: r.attempt ?? 1,
     theory_max: r.theoryMax ?? null,

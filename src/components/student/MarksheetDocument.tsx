@@ -7,10 +7,11 @@ import { useSite } from '@/components/site/SiteProvider'
 import { SITE_URL, SITE_HOST } from '@/lib/site-url'
 import {
   divisionFor,
-  dottedDate,
   percentageOf,
   sheetDate,
 } from '@/lib/marksheet'
+import { issuedOnLabel } from '@/lib/documents/format'
+import { FACSIMILE } from '@/lib/documents/facsimile'
 import type { ResultRecord, StudentProfile } from '@/lib/store'
 import { bandFor, cumulative } from '@/lib/grading'
 import { cinzel, garamond } from './marksheet-fonts'
@@ -34,27 +35,41 @@ import { cinzel, garamond } from './marksheet-fonts'
  *   - Guilloché-style border and an embossed seal, drawn in SVG so they print
  *     at full resolution.
  *
- * Deliberately NOT here: a signature, unless the examination cell supplies
- * the real scan (Admin → Examinations). See signatureUrl below.
+ * The Controller's signature is the same facsimile the printed statement
+ * falls back to, from one shared constant so the two cannot drift. It used
+ * to be omitted unless a caller passed one, and no caller did, so the
+ * download went out unsigned while the official sheet was signed.
+ *
+ * Note what that does and does not change. The facsimile is a static file
+ * in public/ and has always been downloadable by anyone, so printing it
+ * here publishes nothing new. A scan the examination cell uploads is a
+ * different matter: SiteProvider deliberately keeps it out of the context
+ * serialised into every page, because a real signature reachable from
+ * anywhere on the site is a forgery aid. That stays true — an uploaded
+ * scan reaches this sheet only when a caller passes it, and the public
+ * result lookup does not.
  */
 export function MarksheetDocument({
   row,
   profile,
   all = [],
-  signatureUrl = null,
+  signatureUrl = FACSIMILE.controller,
 }: {
   row: ResultRecord
   profile: StudentProfile
   /** Every published result, for the running totals. Empty = this one alone. */
   all?: ResultRecord[]
   /**
-   * The Controller's scanned signature, if the examination cell has set one.
-   * Passed in from /api/student/me rather than read from site settings, so
-   * it is only ever sent to a signed-in student printing their own sheet.
+   * The Controller's signature. Defaults to the facsimile in public/,
+   * which is what the printed statement uses while the examination cell
+   * has uploaded no scan of its own (Admin → Examinations); pass the
+   * uploaded one here when there is one. Null prints the line unsigned.
    */
   signatureUrl?: string | null
 }) {
   const { site, examinations, recognition, branding } = useSite()
+  // The office's issue date where it set one, else the day it was published.
+  const issuedOn = row.issued_on ?? row.published_at ?? null
   const verifyUrl = row.serial
     ? `${SITE_URL}/verify/marksheet/?sn=${encodeURIComponent(row.serial)}`
     : null
@@ -279,8 +294,20 @@ export function MarksheetDocument({
           <footer className="ms-foot">
             <div className="ms-place-date">
               <p>{examinations.place}</p>
+              {/*
+                The office's issue date, and spelled as the printed sheet
+                spells it.
+
+                This read `published_at` in a dotted form, so a candidate
+                comparing their download against the official statement saw
+                a different date in a different style — and once the office
+                could set Result.issuedOn, a different date outright, since
+                publishing and issuing are not the same act. All three
+                surfaces now read the one field and say it the one way:
+                here, the printed statement, and /verify/marksheet.
+              */}
               <p>
-                Dated: <b>{row.published_at ? dottedDate(row.published_at) : '—'}</b>
+                Dated: <b>{issuedOn ? issuedOnLabel(new Date(issuedOn)) : '—'}</b>
               </p>
             </div>
 
@@ -302,7 +329,7 @@ export function MarksheetDocument({
 
           <p className="ms-fine">
             Computer-generated statement of marks from the university examination record.
-            Verify by scanning the QR code or at {host}/verify/marksheet/ using the Sr. No.
+            Verify by scanning the QR code or at {host}/verify/marksheet/ using the S.No.
             The official marksheet is issued by the Examination Cell.
           </p>
         </div>

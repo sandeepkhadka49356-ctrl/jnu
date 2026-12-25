@@ -70,6 +70,7 @@ export async function GET() {
           sgpa: true,
           status: true,
           publishedAt: true,
+          issuedOn: true,
           verifyToken: true,
         },
       }),
