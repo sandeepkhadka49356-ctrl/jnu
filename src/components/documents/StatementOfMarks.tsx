@@ -1,5 +1,7 @@
 'use client'
 
+import { Fragment } from 'react'
+
 import type { StatementOfMarksDoc } from '@/lib/documents/types'
 import { A4, At, DevanagariMasthead, DocumentSheet, QrBlock, TiledWatermark, VerticalBarcode, mm } from './sheet'
 
@@ -58,6 +60,53 @@ const ROW = {
   remarkTop: 138.1,
   tableBottom: 142.6,
 } as const
+
+/**
+ * The Paper Name cell of a data row — the one place on this sheet that is
+ * laid out by flow rather than by absolute millimetres.
+ *
+ * Subject names are not a fixed-width field. "ATOMIC STRUCTURE, BONDING,
+ * GENERAL ORGANIC CHEMISTRY AND ALIPHATIC HYDROCARBONS" is 133mm of 8.1pt
+ * type in a cell 93mm wide, and with `whiteSpace: 'pre'` it simply ran out
+ * across THEORY, PRACTICAL and TOTAL and printed on top of the marks. The
+ * name has to wrap, and a wrapped name has to push the rows below it down,
+ * which an absolute y per row cannot express.
+ *
+ * The 103.4mm Max/Min divider only exists between headA and headC, so below
+ * the header a name's cell runs the full width from the code column to the
+ * THEORY rule. `gutter` keeps the wrap clear of that rule.
+ */
+const PAPER = {
+  codeX: 14.1,
+  nameX: 27.05,
+  size: 8.1,
+  /** Matches `At`'s default, so a name shares its code's first baseline. */
+  lineHeight: 1.15,
+  gutter: 1.8,
+} as const
+
+const PT = 0.3527777778
+const PAPER_NAME_WIDTH = COL.theory - PAPER.nameX - PAPER.gutter
+/** One line box of paper-name type, in millimetres: 3.286. */
+const PAPER_LINE = PAPER.size * PAPER.lineHeight * PT
+/**
+ * The slack between one row's text and the next, so an unwrapped table keeps
+ * the specimen's exact 6.1mm pitch. It is a flex item rather than a margin
+ * because it is the part that gives: see PAPER_BOX_HEIGHT.
+ */
+const PAPER_GAP = ROW.dataHeight - PAPER_LINE
+
+/**
+ * The rows get the full height between the first baseline block and the
+ * Total rule, and the gaps are allowed to shrink inside it.
+ *
+ * With the usual six single-line papers the natural height is 33.8mm, well
+ * under the box, so the gaps stay at their full 2.81mm and the table is
+ * pixel-identical to the fixed-pitch version. Wrapping only starts to cost
+ * anything past eight lines; beyond that the gaps tighten instead of the
+ * last row crossing the Total rule. Nothing is ever clipped.
+ */
+const PAPER_BOX_HEIGHT = ROW.totalTop - (ROW.dataTop + 1.4) - 0.6
 
 const centreOf = (a: number, b: number) => (a + b) / 2
 
@@ -405,25 +454,56 @@ export function StatementOfMarks({
       <Cell from={COL.theory} to={COL.practical} y={87.48} size={5.9}>{doc.theoryMin}</Cell>
       <Cell from={COL.practical} to={COL.totalMax} y={87.48} size={5.9}>{doc.practicalMin}</Cell>
 
-      {doc.papers.map((paper, i) => {
-        const y = ROW.dataTop + 1.4 + i * ROW.dataHeight
-        return (
-          <div key={`${paper.code}-${i}`}>
-            <At x={14.1} y={y} size={8.1}>{paper.code}</At>
-            <At x={27.05} y={y} size={8.1}>{paper.name}</At>
-            {/* The numerics are smaller than the names, so they sit 0.17mm lower
-                to share a baseline with them. */}
-            <Cell from={COL.theory} to={COL.practical} y={y + 0.17}>
-              {paper.theory === null ? 'N/A' : paper.theory}
-            </Cell>
-            <Cell from={COL.practical} to={COL.totalMax} y={y + 0.17}>
-              {paper.practical === null ? 'N/A' : paper.practical}
-            </Cell>
-            <Cell from={COL.totalMax} to={COL.totalMo} y={y + 0.17}>{paper.totalMax}</Cell>
-            <Cell from={COL.totalMo} to={COL.right} y={y + 0.17}>{paper.totalObtained}</Cell>
-          </div>
-        )
-      })}
+      {/*
+        * Data rows. Each row is a positioned box whose height comes from its
+        * paper name, so a name that wraps carries the rows below it down with
+        * it; the code and the four numerics are absolute within the row and
+        * stay on the name's first line. See PAPER above.
+        */}
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          top: mm(ROW.dataTop + 1.4),
+          width: '100%',
+          height: mm(PAPER_BOX_HEIGHT),
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {doc.papers.map((paper, i) => (
+          <Fragment key={`${paper.code}-${i}`}>
+            {i > 0 ? (
+              <div style={{ flex: `0 1 ${mm(PAPER_GAP)}`, minHeight: 0 }} />
+            ) : null}
+            <div style={{ position: 'relative', flex: '0 0 auto' }}>
+              <div
+                style={{
+                  marginLeft: mm(PAPER.nameX),
+                  width: mm(PAPER_NAME_WIDTH),
+                  fontFamily: 'var(--doc-sans)',
+                  fontSize: `${PAPER.size}pt`,
+                  lineHeight: PAPER.lineHeight,
+                  overflowWrap: 'break-word',
+                }}
+              >
+                {paper.name}
+              </div>
+              <At x={PAPER.codeX} y={0} size={PAPER.size}>{paper.code}</At>
+              {/* The numerics are smaller than the names, so they sit 0.17mm lower
+                  to share a baseline with them. */}
+              <Cell from={COL.theory} to={COL.practical} y={0.17}>
+                {paper.theory === null ? 'N/A' : paper.theory}
+              </Cell>
+              <Cell from={COL.practical} to={COL.totalMax} y={0.17}>
+                {paper.practical === null ? 'N/A' : paper.practical}
+              </Cell>
+              <Cell from={COL.totalMax} to={COL.totalMo} y={0.17}>{paper.totalMax}</Cell>
+              <Cell from={COL.totalMo} to={COL.right} y={0.17}>{paper.totalObtained}</Cell>
+            </div>
+          </Fragment>
+        ))}
+      </div>
 
       <At x={11.85} y={ROW.totalTop + 0.96} size={7.7}>Total</At>
       <Cell from={COL.theory} to={COL.practical} y={ROW.totalTop + 0.95}>{doc.totals.theory}</Cell>
