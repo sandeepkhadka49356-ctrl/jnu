@@ -556,9 +556,36 @@ Capping `jnu.service` does NOT do this: builds run from the shell in tmux,
 outside the service's cgroup entirely. Both services also carry
 `OOMScoreAdjust=-500`, so the kernel reaches for a build before either site.
 
-The site is down for a few seconds on restart. On this box the build is the
-slow part, and it competes with serving traffic — so **do not deploy during
-results week**.
+**`npm run build` breaks the live site while it runs — not just on restart.**
+This is the part that is easy to get wrong, because it reads as though the old
+version keeps serving until you restart. It does not. `next build` empties and
+rewrites `.next/` in place, and `next start` serves `/_next/static/…` from
+those files on every request. So from the moment the build begins, the running
+process is still handing out HTML that names chunks which are no longer on
+disk. The browser gets 404s for its JavaScript, React cannot hydrate, and
+every visitor sees:
+
+> Application error: a client-side exception has occurred
+
+The site repairs itself the moment the build finishes and you restart. It was
+seen live on 25 December 2026 during two builds run this way.
+
+Two consequences worth holding on to:
+
+- **Build and restart as one movement.** Never leave a built-but-unrestarted
+  server sitting, and never start a build you are not about to finish. The gap
+  is not a safe state; it is an outage.
+- **The §15a Caddy rule is what stops this becoming a month-long outage.**
+  Those 404s carry `Cache-Control: no-store`, so Cloudflare answers `BYPASS`
+  and never files them. Without it the edge would cache a missing chunk under
+  the long expiry Next sets for `/_next/static` and the site would stay broken
+  long after the build was done. Verified during this incident.
+
+The real fix is to stop building here at all — see below.
+
+The site is also down for a few seconds on the restart itself. On this box the
+build is the slow part, and it competes with serving traffic — so **do not
+deploy during results week**.
 
 **If builds become painful**, move them off the server: build in GitHub Actions
 or locally, then `rsync` the `.next` directory and `package.json` up and just
