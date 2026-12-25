@@ -2,6 +2,7 @@ import 'server-only'
 
 import { db } from '@/lib/db'
 import { readSetting } from '@/lib/content'
+import { semesterIndex } from '@/lib/grading'
 import { divisionFor, formatSerial, percentageOf } from '@/lib/marksheet'
 import { ensureShortSerials } from '@/lib/marksheet-token'
 import { pickVariant, parseVariants } from '@/lib/media-shared'
@@ -13,6 +14,7 @@ import {
   examLabel,
   issuedOnLabel,
   monthYear,
+  semesterLabel,
   sessionLabel,
   slashDate,
   dashedDate,
@@ -125,9 +127,16 @@ export type MarksOverrides = {
 /**
  * The statement of marks for one published result.
  *
- * `history` is every published result for the same student, used for the
- * running-totals strip the final sheet carries. Passing fewer is safe: the
- * strip only appears when this result is the last of them.
+ * The running-totals strip is built from every published result for the
+ * same student and printed only on the sheet for the highest semester among
+ * them — "highest", not "most recently published", because results are
+ * entered out of order often enough.
+ *
+ * Note that this makes the strip appear as soon as the highest semester so
+ * far is printed, which on a part-published programme is not yet the final
+ * one. The register records no programme length — Result.programme is free
+ * text, not a relation to Programme.durationMonths — so there is nothing
+ * here to check "sixth of six" against.
  */
 export async function buildStatementOfMarks(
   resultId: string,
@@ -179,34 +188,84 @@ export async function buildStatementOfMarks(
     { theory: 0, practical: 0, max: 0, obtained: 0 }
   )
 
-  // Every published result for this student, oldest first, so the strip
-  // reads left to right the way the paper does.
+  // Every published result for this student.
   const history = await db.result.findMany({
     where: { published: true, ...(result.studentId ? { studentId: result.studentId } : { rollNo: result.rollNo }) },
-    orderBy: [{ examSession: 'asc' }, { semester: 'asc' }],
   })
+
+  /*
+   * Ordered by semester, not by examination session.
+   *
+   * This used to order by `examSession` and then `semester`, both as text.
+   * examSession is free-form — "NOVEMBER 2023", "JUNE 2025" — so sorting it
+   * as a string is alphabetical, not chronological. A candidate who sat
+   * Semesters I to VI came back in the order DECEMBER 2024, JUNE 2022,
+   * JUNE 2023, JUNE 2025, NOVEMBER 2022, NOVEMBER 2023; the strip printed
+   * its columns V, I, III, VI, II, IV, and because the sheet carrying the
+   * strip was chosen as the *last* of that list, the running totals printed
+   * on the Semester IV sheet and the Semester VI sheet carried none.
+   *
+   * lib/grading already avoids this trap for the student portal and says
+   * why: roman numerals do not sort as text either. Reuse its ordering
+   * rather than keep a second, different answer in the codebase.
+   *
+   * A label outside the known eight sorts last and is still counted, so an
+   * unusual programme loses its place in the row but never loses its marks
+   * from the grand total.
+   */
+  const rank = (semester: string) => {
+    const i = semesterIndex(semester)
+    return i < 0 ? Number.MAX_SAFE_INTEGER : i
+  }
+  const ordered = [...history].sort(
+    (a, b) => rank(a.semester) - rank(b.semester) || a.examSession.localeCompare(b.examSession)
+  )
+
+  /*
+   * One column per semester, at its better total where a semester has been
+   * filed twice — a re-sit entered alongside the original, which the unique
+   * key on (rollNo, semester, examSession) permits across two sessions.
+   * lib/grading's cumulative() already counts a repeat once and at its best
+   * for the student portal, and a printed grand total that disagreed with
+   * the portal's would be worse than either answer alone. No such pair is
+   * in the register today; this is so the strip cannot one day claim 1,200
+   * marks for a 600-mark semester.
+   *
+   * Map keeps its keys in insertion order and `ordered` is already sorted,
+   * so the surviving rows stay in semester order.
+   */
+  const best = new Map<string, (typeof history)[number]>()
+  for (const r of ordered) {
+    const i = semesterIndex(r.semester)
+    const key = i < 0 ? r.id : String(i)
+    const seen = best.get(key)
+    if (!seen || r.marksObtained > seen.marksObtained) best.set(key, r)
+  }
+  const counted = [...best.values()]
 
   // The strip is printed only on the last sheet of a programme, as on the
   // specimens — on any earlier one it would state a grand total that is not
   // yet the student's total.
-  const isFinal = history.length > 1 && history[history.length - 1]?.id === result.id
+  const isFinal = counted.length > 1 && counted[counted.length - 1]?.id === result.id
   // The grand total is every published semester summed, including this one —
   // not lib/grading's cumulative(), which deliberately counts only semesters
   // BELOW the current one because it answers a different question.
-  const grandTotal = history.reduce(
+  const grandTotal = counted.reduce(
     (a, r) => ({ obtained: a.obtained + r.marksObtained, max: a.max + r.marksMax }),
     { obtained: 0, max: 0 }
   )
 
   const summary = isFinal
     ? {
-        columns: history.map((r) => ({
-          label: r.semester.replace(/^semester\s+/i, '').toUpperCase().concat(' SEM'),
+        columns: counted.map((r) => ({
+          // 'Semester IV' -> 'IV SEM'. A label that is not of that form, such
+          // as an annual scheme, prints as it stands rather than as 'ANNUAL SEM'.
+          label: semesterLabel(r.semester).toUpperCase(),
           obtained: r.marksObtained,
           max: r.marksMax,
         })),
         grandTotal,
-        result: history.every((r) => r.status === 'PASS') ? 'PASS' : 'FAIL',
+        result: counted.every((r) => r.status === 'PASS') ? 'PASS' : 'FAIL',
       }
     : undefined
 
