@@ -51,3 +51,51 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
     return handleError(e)
   }
 }
+
+/**
+ * DELETE /api/certificates/:id — REGISTRAR ONLY. For entries made in error.
+ *
+ * Deleting is not revoking, and the difference is what the public
+ * verification page then says. A revoked degree answers "issued, and
+ * withdrawn, for this reason". A deleted one answers "no such certificate
+ * was issued by this university" — which is a true statement about a row
+ * typed by mistake and a false one about a degree that exists on paper.
+ *
+ * So this refuses once the degree has been printed onto stationery. Every
+ * print is logged (see the print route), and a logged print means a physical
+ * document is out there which this row is the only record of. Revoke that;
+ * do not erase it.
+ *
+ * The audit entry is the whole safety net afterwards — the row itself is
+ * gone — so it carries enough to reconstruct what was removed.
+ */
+export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await requireRole('registrar')
+    const { id } = await ctx.params
+
+    const existing = await db.certificate.findUnique({ where: { id } })
+    if (!existing) return fail('No such certificate.', 404)
+
+    const printed = await db.auditLog.count({
+      where: { action: 'certificate.print', detail: { startsWith: existing.certificateNo } },
+    })
+    if (printed > 0) {
+      return fail(
+        `${existing.certificateNo} has been printed onto stationery ${printed} time(s), so a physical degree exists. Deleting it would make that degree verify as never issued. Revoke it instead.`,
+        409
+      )
+    }
+
+    await db.certificate.delete({ where: { id } })
+    await audit(
+      user,
+      'certificate.delete',
+      `${existing.certificateNo} — ${existing.studentName}, ${existing.programme} ${existing.awardYear}` +
+        `${existing.rollNo ? `, roll ${existing.rollNo}` : ''} (${existing.status})`
+    )
+    return ok({ ok: true })
+  } catch (e) {
+    return handleError(e)
+  }
+}

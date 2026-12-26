@@ -427,6 +427,18 @@ export async function setCertificateStatus(
 }
 
 /**
+ * Remove a register entry outright. For rows typed in error only — the
+ * endpoint refuses once the degree has been printed. See the DELETE in
+ * api/certificates/[id].
+ */
+export async function deleteCertificate(
+  id: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await api(`/api/certificates/${id}`, { method: 'DELETE' })
+  return res.ok ? { ok: true } : res
+}
+
+/**
  * Next number in the register for a year, in the JNU/DEG/<year>/<seq> shape.
  * Derived from the rows already loaded in the admin table, so it never
  * proposes a duplicate of something visible — and the unique constraint on

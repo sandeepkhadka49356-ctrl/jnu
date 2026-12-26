@@ -6,6 +6,7 @@ import { SITE_HOST } from '@/lib/site-url'
 import { getJson } from '@/lib/admin-client'
 import { DEFAULT_CERTIFICATE_LAYOUT, type CertificateLayout } from '@/lib/content-types'
 import {
+  deleteCertificate,
   listCertificates,
   issueCertificate,
   setCertificateStatus,
@@ -149,6 +150,36 @@ export function CertificateRecords() {
     }
     await load()
     setMsg({ tone: 'ok', text: `${row.certificate_no} set to ${status}.` })
+  }
+
+  /*
+   * Deleting is for a row typed in error, and nothing else.
+   *
+   * Revoking says "issued, and withdrawn"; deleting says "never issued".
+   * The second is a lie about a degree that exists on paper, so the server
+   * refuses once the degree has been printed. The confirmation asks for the
+   * certificate number rather than a yes/no, because this is a register
+   * entry and there is no undo — only the audit log.
+   */
+  async function remove(row: CertificateRecord) {
+    const typed = window.prompt(
+      `Delete ${row.certificate_no} from the register?\n\n` +
+        `This is for an entry made in error. It cannot be undone, and the degree will then ` +
+        `verify as never issued. To withdraw a degree that was genuinely issued, use Revoke.\n\n` +
+        `Type the certificate number to confirm:`
+    )
+    if (typed === null) return
+    if (typed.trim().toUpperCase() !== row.certificate_no.toUpperCase()) {
+      setMsg({ tone: 'err', text: 'That is not the certificate number. Nothing was deleted.' })
+      return
+    }
+    const res = await deleteCertificate(row.id)
+    if (!res.ok) {
+      setMsg({ tone: 'err', text: res.error })
+      return
+    }
+    await load()
+    setMsg({ tone: 'ok', text: `${row.certificate_no} deleted from the register.` })
   }
 
   return (
@@ -334,6 +365,14 @@ export function CertificateRecords() {
                               Reinstate
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => void remove(r)}
+                            className="ml-3 text-[#a8322b] underline"
+                            title="For an entry made in error. A printed degree cannot be deleted — revoke it."
+                          >
+                            Delete
+                          </button>
                         </>
                       ) : null}
                     </td>
