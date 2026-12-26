@@ -14,7 +14,9 @@ import {
   getSession,
   type CertificateRecord,
 } from '@/lib/store'
-import { CertificateTemplate } from './CertificateTemplate'
+import { DegreeCertificate } from '@/components/documents/DegreeCertificate'
+import { docFontVars } from '@/components/documents/fonts'
+import type { DegreeDoc } from '@/lib/documents/types'
 import { StationeryOverlay } from './CertificateStationery'
 
 const DIVISIONS = [
@@ -463,7 +465,7 @@ function PreviewOverlay({
           </div>
         </div>
 
-        <CertificateTemplate cert={cert} />
+        <DegreePreview cert={cert} />
 
         <p className="no-print mt-3 text-center text-[12px] text-jnu-100">
           Preview only. Verifiable at {SITE_HOST}/verify/certificate/
@@ -513,6 +515,89 @@ function Text({
         onChange={(e) => onChange(e.target.value)}
         className="w-full rounded border border-hair px-2.5 py-1.5 text-[13px] focus:border-jnu-400"
       />
+    </div>
+  )
+}
+
+/**
+ * The degree itself, as it will be printed.
+ *
+ * This used to render CertificateTemplate — a separate, invented design with
+ * its own wording, a text "JNU" roundel and no signatures. It looked nothing
+ * like the document the university issues, so checking the wording against
+ * it checked nothing. The facts come from the same builder and the same
+ * endpoint the Issue screen uses, so the preview and the issued degree
+ * cannot drift apart.
+ *
+ * The SPECIMEN overlay stays, and it matters more here than it did before.
+ * This is now a faithful, unmarked-looking degree that a browser will print
+ * onto plain paper. The reason the old template carried a watermark applies
+ * with full force to an accurate one: this university's degrees were
+ * invalidated at scale after certificates were sold. print-color-adjust
+ * keeps it on the paper and in the PDF, not just on the screen.
+ */
+function DegreePreview({ cert }: { cert: CertificateRecord }) {
+  const [doc, setDoc] = useState<DegreeDoc | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setDoc(null)
+    setError(null)
+    fetch(`/api/admin/documents/render?kind=degree&id=${encodeURIComponent(cert.id)}`)
+      .then((r) => r.json().then((j) => ({ ok: r.ok, j })))
+      .then(({ ok, j }) => {
+        if (cancelled) return
+        if (ok) setDoc(j.doc as DegreeDoc)
+        else setError(j.error ?? 'Could not build this degree.')
+      })
+      .catch(() => {
+        if (!cancelled) setError('Could not reach the server.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [cert.id])
+
+  if (error) {
+    return (
+      <div className="panel">
+        <div className="panel-body">
+          <p className="m-0 text-[13px] text-[#a8322b]">{error}</p>
+        </div>
+      </div>
+    )
+  }
+  if (!doc) {
+    return (
+      <div className="panel">
+        <div className="panel-body">
+          <p className="m-0 text-[13px] text-muted">Building the degree…</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="relative mx-auto w-[210mm] max-w-full bg-white shadow-chrome">
+      <DegreeCertificate doc={doc} className={docFontVars} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 grid place-items-center"
+        style={{ WebkitPrintColorAdjust: 'exact', printColorAdjust: 'exact' }}
+      >
+        <span
+          className="font-display font-bold uppercase"
+          style={{
+            transform: 'rotate(-30deg)',
+            fontSize: '34mm',
+            letterSpacing: '0.04em',
+            color: 'rgba(168, 50, 43, 0.17)',
+          }}
+        >
+          Specimen
+        </span>
+      </div>
     </div>
   )
 }
