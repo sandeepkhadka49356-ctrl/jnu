@@ -199,6 +199,28 @@ const fit = (text: string, full: number, maxChars: number) =>
 /** Below this the award would be smaller than the body of the certificate. */
 const MIN_AWARD_FIT = 0.6
 
+/**
+ * The enrollment line, top right.
+ *
+ * `right` is where the specimen ends the number — the same margin the award
+ * lines and the colour bands use. `left` only bounds how far the pair may
+ * travel leftwards; no real number reaches it.
+ *
+ * `gap` is a CSS gap between two boxes, not the white you see: side bearings
+ * add to it. 0.96 here renders 1.48mm of white between the colon and the
+ * following glyph, which is what the two fixed boxes left with the
+ * specimen's own "JNU-BCA-160926". Measured, and worth re-measuring rather
+ * than "correcting" to 1.48 — with that value the label lands a pixel left
+ * of where the specimen has it.
+ */
+const ENROLMENT = {
+  left: 120,
+  right: 199.44,
+  y: 38.61,
+  gap: 0.96,
+  labelDrop: 0.72,
+} as const
+
 const useFitEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
 
 /**
@@ -385,12 +407,55 @@ export function DegreeCertificate({
       <At x={9.7} y={38.45} size={11.5} font="numeral" weight={700} color={INK}>
         {doc.rollAndYear}
       </At>
-      <At x={120} y={39.33} w={50.4} align="right" size={9} weight={700} color={INK}>
-        Enrollment No. :
-      </At>
-      <At x={170} y={38.61} w={29.44} align="right" size={11} font="numeral" weight={700} color={INK}>
-        {doc.enrollmentNo}
-      </At>
+      {/*
+        Label and number as one right-anchored pair.
+
+        They were two fixed boxes: the label ending at 170.4mm and the number
+        right-aligned in 170–199.44. That holds only while the number is
+        narrower than 29.44mm. "JNU/2021/LLB/01023" is 34.8mm, and a box of
+        `whiteSpace: pre` text that overruns does not keep its right edge —
+        it starts at the box's left and runs out of the other side. The
+        result read "Enrollment No. :JNU/2021/LLB/01023", colon against
+        digits with no gap, the number ending 5.4mm past the margin the rest
+        of the sheet respects.
+
+        Anchored on the right instead, which is where the specimen puts the
+        number, the gap between the two is fixed and a longer number pushes
+        the label leftwards into empty space rather than through it. Twenty
+        characters still leaves 100mm before the roll number on the left.
+      */}
+      <div
+        style={{
+          position: 'absolute',
+          left: mm(ENROLMENT.left),
+          top: mm(ENROLMENT.y),
+          width: mm(ENROLMENT.right - ENROLMENT.left),
+          display: 'flex',
+          justifyContent: 'flex-end',
+          alignItems: 'flex-start',
+          gap: mm(ENROLMENT.gap),
+          whiteSpace: 'pre',
+          lineHeight: 1.15,
+          color: INK,
+        }}
+      >
+        {/* The label sits 0.72mm lower than the number, as it did when the
+            two were separate boxes — they are different sizes and faces and
+            this is what put them on a shared baseline. */}
+        <span
+          style={{
+            marginTop: mm(ENROLMENT.labelDrop),
+            fontFamily: 'var(--doc-sans)',
+            fontSize: '9pt',
+            fontWeight: 700,
+          }}
+        >
+          Enrollment No. :
+        </span>
+        <span style={{ fontFamily: 'var(--doc-numeral)', fontSize: '11pt', fontWeight: 700 }}>
+          {doc.enrollmentNo}
+        </span>
+      </div>
 
       {/* ------------------------------------------------------ the body */}
       <At x={12.07} y={script(51.04)} w={184} align="center" size={SCRIPT_PT} font="round" color={SCRIPT_INK}>
