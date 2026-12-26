@@ -43,6 +43,41 @@ model Staff {
   auditEntries AuditLog[]
 }
 
+/// A consultancy's login for the ACC screen.
+///
+/// Deliberately NOT a Staff row with a narrow role. These are outside
+/// parties, not university staff: they must never reach the admin panel,
+/// and the way to guarantee that is a separate table, a separate session
+/// cookie and a separate surface, rather than a role that one future
+/// permission added to the wrong list would widen. The only thing an
+/// account here can do is submit a candidate and look at its own.
+model AccUser {
+  id           String @id @default(cuid())
+  /// The login id the university hands out. Stored lower case and compared
+  /// that way — an agent typing their own id in capitals is not a failure
+  /// worth a support call. Not an email: agents share office addresses.
+  username     String @unique
+  passwordHash String
+
+  /// The consultancy as it should appear on everything it submits. Held on
+  /// the account, not typed per application: that was what made the open
+  /// form's attribution a claim rather than a fact.
+  name     String
+  contact  String?
+  location String?
+  address  String?
+
+  /// Set when an account is created or its password reset, so the
+  /// temporary one is used exactly once. Mirrors Staff.
+  mustChangePassword Boolean   @default(true)
+  disabled           Boolean   @default(false)
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  applications Application[]
+}
+
 /// One examination result for a student, in one semester, in one session.
 model Result {
   id          String @id @default(cuid())
@@ -378,10 +413,17 @@ model Application {
   /// as a candidate who walked in off the street.
   source String @default("DIRECT")
 
-  /// The consultancy that submitted this, where one named itself.
+  /// The account that submitted this, once ACC became a login.
   ///
-  /// Typed on each submission because the form is open: nothing here is
-  /// evidence that the named consultancy sent it.
+  /// This is the attribution that can be trusted — the server takes it from
+  /// the session, never from the form. The consultancyName below is a copy
+  /// of the account's name AS IT WAS when the application arrived, kept so
+  /// a later rename does not rewrite history, and so rows submitted through
+  /// the earlier open form still say who claimed to send them.
+  accUserId String?
+  accUser   AccUser? @relation(fields: [accUserId], references: [id], onDelete: SetNull)
+
+  /// The consultancy's details as recorded on the submission.
   consultancyName     String?
   consultancyAddress  String?
   consultancyLocation String?
@@ -397,6 +439,7 @@ model Application {
   @@index([createdAt])
   @@index([status])
   @@index([source])
+  @@index([accUserId])
 }
 
 /// A file someone uploaded.

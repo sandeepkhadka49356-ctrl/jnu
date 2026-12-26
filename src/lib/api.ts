@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ForbiddenError, PasswordChangeRequiredError, UnauthorizedError } from '@/lib/auth'
 import { StudentUnauthorizedError } from '@/lib/student-auth'
+import { AccUnauthorizedError } from '@/lib/acc-auth'
 import { InputError } from '@/lib/admin-route'
 
 /**
@@ -20,6 +21,7 @@ export function handleError(e: unknown) {
   if (e instanceof InputError) return fail(e.message, 400)
   if (e instanceof UnauthorizedError) return fail('Not signed in.', 401)
   if (e instanceof StudentUnauthorizedError) return fail('Not signed in.', 401)
+  if (e instanceof AccUnauthorizedError) return fail('Not signed in.', 401)
   if (e instanceof ForbiddenError) return fail('Your role does not permit this action.', 403)
   if (e instanceof PasswordChangeRequiredError) {
     return fail('Set a new password before continuing.', 403)

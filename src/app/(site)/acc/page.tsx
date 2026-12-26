@@ -1,12 +1,12 @@
 import type { Metadata } from 'next'
 
 import { PageShell } from '@/components/layout/PageShell'
-import { AccApplicationForm } from '@/components/student/AccApplicationForm'
+import { AccPortal } from '@/components/student/AccPortal'
 import { getFaculties } from '@/lib/content'
 import { pageMetadata } from '@/lib/seo'
 
 /**
- * The consultancy candidate form, reached from the masthead Login menu.
+ * The consultancy sign-in and dashboard, from the masthead Login menu.
  *
  * `noindex`, and disallowed in robots.txt, like the other entries in that
  * menu. Not because anything here is secret — the page is open, and has to
@@ -15,13 +15,13 @@ import { pageMetadata } from '@/lib/seo'
  * searching for that should land on is /admission/process/.
  *
  * Its submissions go to the same admissions queue as that form; see
- * AccApplicationForm and api/applications.
+ * AccPortal, AccApplicationForm and api/applications.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
   return pageMetadata({
     title: 'ACC Login',
-    description: 'Consultancy submission of candidate admission applications.',
+    description: 'Consultancy sign-in for submitting candidate admission applications.',
     path: '/acc/',
     noindex: true,
   })
@@ -42,9 +42,9 @@ export default async function AccPage() {
     <PageShell
       title="ACC Login"
       crumbs={[{ name: 'ACC Login', path: '/acc/' }]}
-      intro="Submit a candidate's admission application. Fields marked * are required; the admissions office can follow up on the rest."
+      intro="Consultancy sign-in. Submit candidates for admission and see what has become of the ones you have sent."
     >
-      <AccApplicationForm programmes={options} />
+      <AccPortal programmes={options} />
     </PageShell>
   )
 }

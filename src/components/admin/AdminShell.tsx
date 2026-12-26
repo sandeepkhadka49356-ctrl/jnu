@@ -57,6 +57,7 @@ const GROUPS: Group[] = [
       { href: '/admin/applications', label: 'Applications', icon: 'applications', permission: 'applications.manage' },
       { href: '/admin/enquiries', label: 'Enquiries', icon: 'enquiries', permission: 'enquiries.manage' },
       { href: '/admin/counselling', label: 'Education consultancy', icon: 'enquiries', permission: 'counselling.manage' },
+      { href: '/admin/acc-accounts', label: 'ACC accounts', icon: 'staff', permission: 'acc.manage' },
     ],
   },
   {

@@ -851,3 +851,64 @@ export async function lookupResults(
     results: (res.data.results ?? []).map(toResult),
   }
 }
+
+/* ------------------------------------------------- consultancy (ACC) --- */
+
+export type AccAccount = {
+  username: string
+  name: string
+  contact: string | null
+  location: string | null
+  address: string | null
+  mustChangePassword: boolean
+}
+
+export type AccSubmission = {
+  id: string
+  applicationNo: string
+  fullName: string
+  programme: string
+  courseFee: number | null
+  status: string
+  createdAt: string
+}
+
+export type AccMe = {
+  account: AccAccount | null
+  total?: number
+  counts?: Record<string, number>
+  pageSize?: number
+  applications?: AccSubmission[]
+}
+
+/** The signed-in consultancy and its own submissions, or `account: null`. */
+export async function getAccMe(page = 1): Promise<AccMe> {
+  const res = await api<AccMe>(`/api/acc/me?page=${page}`)
+  return res.ok ? res.data : { account: null }
+}
+
+export async function accSignIn(
+  username: string,
+  password: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await api('/api/acc/login', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  })
+  return res.ok ? { ok: true } : res
+}
+
+export async function accSignOut(): Promise<void> {
+  await api('/api/acc/logout', { method: 'POST' })
+}
+
+export async function accChangePassword(
+  current: string,
+  next: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const res = await api('/api/acc/password', {
+    method: 'POST',
+    body: JSON.stringify({ current, next }),
+  })
+  return res.ok ? { ok: true } : res
+}

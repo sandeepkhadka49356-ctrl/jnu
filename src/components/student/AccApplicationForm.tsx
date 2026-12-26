@@ -30,10 +30,11 @@ import type { ProgrammeOption } from './AdmissionForm'
  * authentication agency, and under the DPDP Act 2023 holding more than the
  * purpose needs is a liability, not an asset.
  *
- * Note this form is open — anyone can reach it. The consultancy's own details
- * are therefore a claim, not proof of who sent the application, and the admin
- * screen says so. If that attribution ever has to be trusted, consultancies
- * need real accounts, which is a different piece of work.
+ * The consultancy is no longer asked for. It comes from the signed-in
+ * account, which the server reads from the session and the form cannot
+ * influence — so the name on an application is now who sent it, rather than
+ * who typed it. The endpoint refuses a submission marked 'acc' that has no
+ * session behind it.
  */
 
 type Status =
@@ -42,7 +43,14 @@ type Status =
   | { kind: 'done'; applicationNo: string | null }
   | { kind: 'error'; message: string }
 
-export function AccApplicationForm({ programmes }: { programmes: ProgrammeOption[] }) {
+export function AccApplicationForm({
+  programmes,
+  onSubmitted,
+}: {
+  programmes: ProgrammeOption[]
+  /** Lets the dashboard above re-read its totals when one goes in. */
+  onSubmitted?: () => void
+}) {
   const { site } = useSite()
   const formRef = useRef<HTMLFormElement>(null)
   const [status, setStatus] = useState<Status>({ kind: 'editing' })
@@ -61,6 +69,7 @@ export function AccApplicationForm({ programmes }: { programmes: ProgrammeOption
     }
     setStatus({ kind: 'done', applicationNo: res.applicationNo })
     formRef.current?.reset()
+    onSubmitted?.()
   }
 
   if (status.kind === 'done') {
@@ -305,22 +314,6 @@ export function AccApplicationForm({ programmes }: { programmes: ProgrammeOption
           />
         </Section>
 
-        <Section title="Consultancy">
-          <Text name="consultancyName" label="Consultancy name" maxLength={160} />
-          <Text
-            name="consultancyContact"
-            label="Consultancy contact"
-            maxLength={40}
-            placeholder="Phone number"
-          />
-          <Text
-            name="consultancyLocation"
-            label="Consultancy location"
-            maxLength={120}
-            placeholder="City or town"
-          />
-          <Text name="consultancyAddress" label="Consultancy address" maxLength={300} />
-        </Section>
 
         <p className="m-0 mt-6 rounded border border-hair bg-shell px-3 py-2 text-xs text-muted">
           The documents uploaded here are stored for processing this application and are

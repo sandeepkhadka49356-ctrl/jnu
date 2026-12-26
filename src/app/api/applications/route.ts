@@ -7,6 +7,7 @@ import { normaliseDob } from '@/lib/student-auth'
 import { removeUpload, storeUpload, type UploadKind } from '@/lib/storage'
 import { isEmail, isIndianState, isPincode, normaliseMobile } from '@/lib/validate'
 import { getAllProgrammeNames } from '@/lib/content'
+import { getAccSession } from '@/lib/acc-auth'
 
 export const dynamic = 'force-dynamic'
 
@@ -169,10 +170,30 @@ export async function POST(req: Request) {
     // telling a bot it was spotted only helps whoever wrote it adapt.
     if (text('company')) return ok({ ok: true, applicationNo: null }, 201)
 
-    // Which form this is. Anything but the consultancy marker is the
-    // candidate's own form, so a missing or tampered value is the stricter
-    // path, never the looser one.
+    /*
+     * Which form this is — and, for the consultancy form, who sent it.
+     *
+     * The consultancy is read from the session, never from the body. When
+     * ACC was an open form these four fields were typed in, so the name on
+     * an application was a claim; now it is the account the server
+     * authenticated. A request marking itself 'acc' without a session is
+     * refused rather than quietly filed as a direct application, because
+     * silently relabelling someone's submission is worse than failing it.
+     *
+     * Anything but the exact marker is the candidate's own form, so a
+     * missing or tampered value takes the stricter path, never the looser.
+     */
     const viaConsultancy = text('source') === 'acc'
+    const acc = viaConsultancy ? await getAccSession() : null
+    if (viaConsultancy && !acc) {
+      return fail('Sign in to submit a candidate.', 401)
+    }
+    const account = acc
+      ? await db.accUser.findUnique({
+          where: { id: acc.id },
+          select: { id: true, name: true, contact: true, location: true, address: true },
+        })
+      : null
 
     for (const field of viaConsultancy ? REQUIRED_ACC : REQUIRED_DIRECT) {
       if (!text(field)) reject('Please complete every required field.')
@@ -291,10 +312,14 @@ export async function POST(req: Request) {
         programme,
         courseFee,
         source: viaConsultancy ? 'ACC' : 'DIRECT',
-        consultancyName: text('consultancyName').slice(0, 160) || null,
-        consultancyAddress: text('consultancyAddress').slice(0, 300) || null,
-        consultancyLocation: text('consultancyLocation').slice(0, 120) || null,
-        consultancyContact: text('consultancyContact').slice(0, 40) || null,
+        accUserId: account?.id ?? null,
+        // Copied from the account as it is now, not referenced: renaming a
+        // consultancy next year must not rewrite what last year's
+        // applications say arrived.
+        consultancyName: account?.name ?? null,
+        consultancyAddress: account?.address ?? null,
+        consultancyLocation: account?.location ?? null,
+        consultancyContact: account?.contact ?? null,
         qualification: text('qualification').slice(0, 120),
         qualificationBoard: text('qualificationBoard').slice(0, 120) || null,
         qualificationYear: Number.isFinite(year) ? year : null,

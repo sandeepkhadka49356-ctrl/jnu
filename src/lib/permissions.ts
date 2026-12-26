@@ -55,6 +55,7 @@ export type Permission =
   | 'applications.manage'
   | 'enquiries.manage'
   | 'counselling.manage' // online counselling requests from the public site
+  | 'acc.manage' // consultancy logins for the ACC screen
   // system
   | 'staff.manage'
   | 'audit.view'
@@ -84,6 +85,13 @@ const MATRIX: Record<Permission, Role[]> = {
   // admissions rather than with general enquiries — an editor has no reason
   // to see someone's Aadhaar scan.
   'counselling.manage': ['admin', 'registrar'],
+
+  // Consultancy logins. With the registrar as well as the admin, because
+  // onboarding an agent is an admissions decision and waiting on an
+  // administrator to create the account is how it ends up shared instead.
+  // Narrow by construction: an AccUser can only submit candidates and read
+  // its own, and holds no role in the admin panel at all.
+  'acc.manage': ['admin', 'registrar'],
 
   'staff.manage': ['admin'],
   'audit.view': ['admin', 'registrar'],
